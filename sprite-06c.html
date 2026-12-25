@@ -1,0 +1,3507 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Вектор-06Ц — Пиксельный редактор и генератор ASM</title>
+<style>
+:root {
+  --bg: #141416;
+  --panel: #1d1d21;
+  --panel2: #25252b;
+  --line: #34343c;
+  --text: #e6e6ea;
+  --muted: #9898a6;
+  --acc: #ff9e4f;
+  --acc-dim: #ff9e4f28;
+  --ok: #6fdc8c;
+  --warn: #f1c21b;
+  --err: #ff6b6b;
+  --code-bg: #101013;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font: 13px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif;
+  overflow: hidden;
+}
+button, input, select, textarea {
+  font: inherit;
+  color: var(--text);
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 4px 8px;
+}
+button {
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.12s, border-color 0.12s;
+}
+button:hover:not(:disabled) {
+  background: #303038;
+  border-color: #4a4a56;
+}
+button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+button.active {
+  background: var(--acc-dim);
+  border-color: var(--acc);
+  color: #fff;
+}
+button.primary {
+  background: #a85c1e;
+  border-color: var(--acc);
+  color: #fff;
+}
+button.primary:hover:not(:disabled) {
+  background: #c46e26;
+}
+input[type="number"] {
+  width: 64px;
+  padding: 3px 6px;
+}
+select {
+  padding: 3px 6px;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  width: 100vw;
+}
+
+/* Top Toolbar */
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  flex-shrink: 0;
+}
+.brand {
+  font-weight: 700;
+  color: var(--acc);
+  margin-right: 6px;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+}
+.sep {
+  width: 1px;
+  height: 22px;
+  background: var(--line);
+  margin: 0 2px;
+}
+.grp {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: nowrap;
+}
+.lbl {
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* Main Workspace */
+.workspace {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Left Panel: Tools + Palette */
+.left-panel {
+  width: 228px;
+  flex-shrink: 0;
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  padding: 8px;
+  gap: 10px;
+}
+.sec-title {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--muted);
+  margin-bottom: 4px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.tools-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 4px;
+}
+.tools-grid button {
+  text-align: left;
+  padding: 5px 7px;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.palette-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+.pal-slot {
+  height: 32px;
+  border-radius: 4px;
+  border: 2px solid var(--line);
+  position: relative;
+  cursor: pointer;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 1px 3px;
+  font-size: 10px;
+  font-weight: 700;
+  text-shadow: 0 1px 2px #000, 0 0 3px #000;
+  color: #fff;
+}
+.pal-slot.locked {
+  opacity: 0.22;
+  cursor: not-allowed;
+  background-image: repeating-linear-gradient(
+    -45deg, transparent, transparent 4px, rgba(0,0,0,0.45) 4px, rgba(0,0,0,0.45) 8px
+  );
+}
+.pal-slot.primary-sel {
+  border-color: #fff;
+  box-shadow: 0 0 0 2px var(--acc);
+  z-index: 2;
+}
+.pal-slot.secondary-sel {
+  border-style: dashed;
+  border-color: #7cc4ff;
+}
+.pal-slot .badge-r {
+  color: #7cc4ff;
+  font-size: 9px;
+}
+.pal-preview-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 6px;
+}
+.swatch-lg {
+  width: 30px;
+  height: 30px;
+  border-radius: 4px;
+  border: 1px solid #666;
+  flex-shrink: 0;
+}
+.swatch-info {
+  font-family: Consolas, "Fira Code", monospace;
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--text);
+}
+
+/* Center Canvas Column */
+.center-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: #28282c;
+}
+.plane-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  flex-shrink: 0;
+}
+.plane-btn {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-family: Consolas, "Fira Code", monospace;
+  padding: 3px 8px;
+}
+.plane-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  border: 1px solid #888;
+}
+.canvas-wrap {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  min-height: 200px;
+  background: #232327;
+}
+#mainCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+  touch-action: none;
+}
+.canvas-hud {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  background: rgba(16, 16, 19, 0.86);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 3px 8px;
+  font-size: 11px;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+/* Right Panel: 4 Layer Previews + ASM */
+.resizer {
+  width: 6px;
+  flex-shrink: 0;
+  background: var(--line);
+  cursor: col-resize;
+  transition: background 0.15s;
+}
+.resizer:hover, .resizer.dragging {
+  background: var(--acc);
+}
+button.dirty {
+  box-shadow: 0 0 0 2px var(--warn);
+}
+.right-panel {
+  width: 390px;
+  min-width: 260px;
+  max-width: 60vw;
+  flex-shrink: 0;
+  background: var(--panel);
+  border-left: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.previews-box {
+  padding: 8px;
+  height: 290px;
+  min-height: 150px;
+  max-height: 75vh;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+.h-resizer {
+  height: 6px;
+  flex-shrink: 0;
+  background: var(--line);
+  cursor: row-resize;
+  transition: background 0.15s;
+}
+.h-resizer:hover, .h-resizer.dragging {
+  background: var(--acc);
+}
+.previews-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.preview-card {
+  min-width: 0;
+  min-height: 0;
+  background: var(--code-bg);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  overflow: hidden;
+}
+.preview-card.inactive {
+  opacity: 0.48;
+}
+.preview-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  font-family: Consolas, "Fira Code", monospace;
+  color: var(--muted);
+}
+.preview-head span.nonempty {
+  color: var(--acc);
+}
+.preview-cv-wrap {
+  width: 100%;
+  flex: 1;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #0a0a0c;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.preview-cv-wrap canvas {
+  image-rendering: pixelated;
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+/* ASM Area */
+.asm-box {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 8px;
+  gap: 6px;
+}
+.asm-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+.asm-controls select {
+  font-size: 11px;
+  padding: 2px 5px;
+}
+.asm-text {
+  flex: 1;
+  min-height: 100px;
+  width: 100%;
+  resize: none;
+  background: var(--code-bg);
+  color: #ead9c8;
+  font-family: Consolas, "Fira Code", monospace;
+  font-size: 11.5px;
+  line-height: 1.4;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 8px;
+  white-space: pre;
+  overflow: auto;
+}
+
+/* Status & Message Bar */
+.statusbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 4px 10px;
+  background: #111114;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  flex-shrink: 0;
+}
+.status-coords {
+  font-family: Consolas, "Fira Code", monospace;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.msg-area {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: right;
+  color: var(--text);
+}
+.msg-area.ok { color: var(--ok); }
+.msg-area.warn { color: var(--warn); }
+.msg-area.err { color: var(--err); }
+
+/* Modals */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.72);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  padding: 16px;
+}
+.modal-backdrop.open {
+  display: flex;
+}
+.modal {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px 16px;
+  max-width: 96vw;
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+}
+.modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.modal-head h3 {
+  margin: 0;
+  font-size: 15px;
+  color: var(--acc);
+}
+.color256-wrap {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  overflow-y: auto;
+}
+.color256-block {
+  background: var(--code-bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px;
+}
+.color256-block-title {
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 4px;
+  font-family: Consolas, monospace;
+}
+.color256-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 22px);
+  gap: 2px;
+}
+.c256-cell {
+  width: 22px;
+  height: 22px;
+  border-radius: 2px;
+  border: 1px solid rgba(255,255,255,0.12);
+  cursor: pointer;
+  padding: 0;
+}
+.c256-cell:hover {
+  transform: scale(1.18);
+  border-color: #fff;
+  z-index: 3;
+}
+.c256-cell.cur {
+  outline: 2px solid var(--acc);
+  outline-offset: 1px;
+  z-index: 2;
+}
+.crop-canvas-wrap {
+  background: #0d0d10;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 78vw;
+  max-height: 60vh;
+  padding: 8px;
+}
+#cropCanvas {
+  cursor: move;
+  image-rendering: pixelated;
+  background: #1a1a1f;
+}
+
+@media (max-width: 1080px) {
+  html, body { overflow: auto; }
+  .app { height: auto; min-height: 100vh; }
+  .workspace { flex-direction: column; overflow: visible; }
+  .resizer { display: none; }
+  .left-panel, .right-panel { width: 100%; max-width: none; border: none; border-bottom: 1px solid var(--line); }
+  .canvas-wrap { height: 460px; }
+  .asm-text { height: 260px; }
+  .color256-wrap { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Top Toolbar -->
+  <div class="topbar">
+    <span class="brand">Вектор-06Ц</span>
+    <div class="sep"></div>
+
+    <div class="grp">
+      <span class="lbl">Режим:</span>
+      <select id="selMode" title="Графический режим">
+        <option value="256">256×256</option>
+        <option value="512">512×256 (1:2)</option>
+      </select>
+      <select id="selPairMode" title="Палитра в режиме 512×256" style="display:none;">
+        <option value="4">4 общих цв. (1=4, 2=8, 3=12)</option>
+        <option value="7">7 разных цв.</option>
+      </select>
+    </div>
+
+    <div class="sep"></div>
+
+    <div class="grp">
+      <span class="lbl">Формат:</span>
+      <select id="selTarget">
+        <option value="screen">Весь экран</option>
+        <option value="sprite">Спрайт</option>
+      </select>
+      <span id="spriteDims" class="grp" style="display:none;">
+        <span class="lbl">Ш:</span>
+        <input id="inpSprW" type="number" min="8" max="256" step="8" value="16">
+        <span class="lbl">В:</span>
+        <input id="inpSprH" type="number" min="1" max="256" step="1" value="16">
+        <button id="btnApplySpr">OK</button>
+      </span>
+    </div>
+
+    <div class="sep"></div>
+
+    <div class="grp">
+      <button id="btnUndo" title="Отмена (Ctrl+Z)">↶ Undo</button>
+      <button id="btnRedo" title="Повтор (Ctrl+Y)">↷ Redo</button>
+      <button id="btnClear" title="Очистить рабочую область">Очистить</button>
+      <button id="btnZoom1x" title="Быстрый масштаб 1× (1)">1×</button>
+      <button id="btnCenter" title="Центрировать вид на сетке (C)">Центр</button>
+    </div>
+
+    <div class="sep"></div>
+
+    <div class="grp">
+      <button id="btnOpenImg" class="primary">Открыть PNG</button>
+      <input id="fileImg" type="file" accept="image/*" style="display:none;">
+      <button id="btnSavePng">Экспорт PNG</button>
+    </div>
+  </div>
+
+  <!-- Main Workspace -->
+  <div class="workspace">
+
+    <!-- Left Panel: Tools + Palette -->
+    <div class="left-panel">
+      <div>
+        <div class="sec-title">Инструменты</div>
+        <div class="tools-grid">
+          <button data-tool="move" title="Переместить выделение (V)">✥ Двигать</button>
+          <button data-tool="selRect" title="Прямоугольное выделение (R)">▭ Выд. прям.</button>
+          <button data-tool="selOval" title="Овальное выделение (O)">◯ Выд. овал</button>
+          <button data-tool="pencil" class="active" title="Карандаш (B)">✎ Карандаш</button>
+          <button data-tool="fill" title="Заливка (G)">◧ Заливка</button>
+          <button data-tool="eyedropper" title="Пипетка (I)">⌖ Пипетка</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-title">Кисть и перенос</div>
+        <div class="row">
+          <span class="lbl">Размер:</span>
+          <select id="selBrush">
+            <option value="1">1 px</option>
+            <option value="2">2 px</option>
+            <option value="3">3 px</option>
+            <option value="4">4 px</option>
+            <option value="6">6 px</option>
+            <option value="8">8 px</option>
+          </select>
+        </div>
+        <div class="row" style="margin-top:6px;">
+          <span class="lbl">Перенос:</span>
+          <select id="selMoveMode" title="Как переносить выделенную область">
+            <option value="replace">Замещение (с пустотой)</option>
+            <option value="overlay">Наложение (без цвета 0)</option>
+          </select>
+        </div>
+        <div class="row" style="margin-top:6px; display:none;" id="selActions">
+          <button id="btnFillSel" title="Залить выделение основным цветом">Залить</button>
+          <button id="btnCommitSel" title="Применить перенос на холст и снять выделение (Enter / Esc)">Применить</button>
+          <button id="btnDeleteSel" title="Удалить содержимое (Del)">Стереть</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-title">
+          <span>Палитра (16 ячеек)</span>
+          <span class="lbl" id="palHint">ЛКМ/ПКМ</span>
+        </div>
+        <select id="selPalPreset" style="width:100%;margin-bottom:5px;font-size:11px;" title="Готовые палитры (формат BBGGGRRR)">
+          <option value="balanced">1. Сбалансированная</option>
+          <option value="pico8">2. PICO-8</option>
+          <option value="c64">3. Commodore 64</option>
+          <option value="spectrum">4. ZX Spectrum</option>
+          <option value="ega">5. CGA / EGA</option>
+          <option value="msx">6. MSX / TMS9918</option>
+          <option value="gameboy">7. Game Boy (зелёный)</option>
+          <option value="sepia">8. Сепия / тёплая</option>
+          <option value="forest">9. Лес и природа</option>
+          <option value="neon">10. Космос / неон</option>
+          <option value="gray">11. Оттенки серого</option>
+          <option value="pastel">12. Пастель</option>
+          <option value="ice">13. Море / лёд</option>
+          <option value="custom">Своя</option>
+        </select>
+        <div class="palette-grid" id="paletteGrid"></div>
+      </div>
+
+      <div>
+        <div class="sec-title">Выбранная ячейка</div>
+        <div class="pal-preview-bar">
+          <div class="swatch-lg" id="curSwatch"></div>
+          <div class="swatch-info" id="curSwatchInfo">—</div>
+        </div>
+        <button id="btnPick256" style="width:100%; margin-top:6px;">Выбрать цвет из 256 (BBGGGRRR)</button>
+      </div>
+
+      <div style="font-size:11px; color:var(--muted); line-height:1.45;">
+        <b>Горячие клавиши:</b><br>
+        • V/R/O/B/G/I — инструменты<br>
+        • Ctrl+Z / Ctrl+Y — отмена / повтор<br>
+        • Del / Backspace — стереть выделение<br>
+        • Enter / Esc — применить перенос<br>
+        • [ / ] — размер кисти, X — обмен цветов<br>
+        • Alt+1..4 — вкл/выкл слои, C — центр<br>
+        • Alt+↑/↓ — смена цвета, Пробел — точка<br>
+        • СКМ / WASD / стрелки — панорама
+      </div>
+    </div>
+
+    <!-- Center Canvas -->
+    <div class="center-col">
+      <div class="plane-bar">
+        <span class="lbl">Активные слои:</span>
+        <button class="plane-btn active" data-plane="3"><span class="plane-dot" id="dot3"></span>E000 (+1)</button>
+        <button class="plane-btn active" data-plane="2"><span class="plane-dot" id="dot2"></span>C000 (+2)</button>
+        <button class="plane-btn active" data-plane="1"><span class="plane-dot" id="dot1"></span>A000 (+4)</button>
+        <button class="plane-btn active" data-plane="0"><span class="plane-dot" id="dot0"></span>8000 (+8)</button>
+        <div class="sep"></div>
+        <label class="lbl" style="display:flex;align-items:center;gap:4px;cursor:pointer;">
+          <input id="chkGrid" type="checkbox" checked> Сетка
+        </label>
+        <select id="selAspect" title="Пропорции пикселей (1:1 или ТВ 4:3)" style="font-size:11px;padding:2px 5px;">
+          <option value="1:1">1:1</option>
+          <option value="4:3">4:3</option>
+        </select>
+        <span class="lbl" id="gridInfo" style="margin-left:auto;"></span>
+      </div>
+      <div class="canvas-wrap" id="canvasWrap">
+        <canvas id="mainCanvas"></canvas>
+        <div class="canvas-hud" id="canvasHud">Зум: 2.00x</div>
+      </div>
+    </div>
+
+    <div class="resizer" id="panelResizer" title="Потяните, чтобы изменить ширину правой панели"></div>
+
+    <!-- Right Panel: 4 Layer Previews + ASM -->
+    <div class="right-panel" id="rightPanel">
+      <div class="previews-box">
+        <div class="sec-title">
+          <span>Слои (превью)</span>
+          <span class="grp">
+            <button id="btnPrevBW" class="active" style="padding:1px 7px;font-size:11px;">Ч/Б</button>
+            <button id="btnPrevCol" style="padding:1px 7px;font-size:11px;">Цвет</button>
+          </span>
+        </div>
+        <div class="previews-grid">
+          <div class="preview-card" id="pcard3">
+            <div class="preview-head"><span>E000 (+1)</span><span id="pstat3">пуст</span></div>
+            <div class="preview-cv-wrap"><canvas id="prev3"></canvas></div>
+          </div>
+          <div class="preview-card" id="pcard2">
+            <div class="preview-head"><span>C000 (+2)</span><span id="pstat2">пуст</span></div>
+            <div class="preview-cv-wrap"><canvas id="prev2"></canvas></div>
+          </div>
+          <div class="preview-card" id="pcard1">
+            <div class="preview-head"><span>A000 (+4)</span><span id="pstat1">пуст</span></div>
+            <div class="preview-cv-wrap"><canvas id="prev1"></canvas></div>
+          </div>
+          <div class="preview-card" id="pcard0">
+            <div class="preview-head"><span>8000 (+8)</span><span id="pstat0">пуст</span></div>
+            <div class="preview-cv-wrap"><canvas id="prev0"></canvas></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="h-resizer" id="previewsResizer" title="Потяните, чтобы изменить высоту области превью"></div>
+      <div class="asm-box">
+        <div class="sec-title">
+          <span>ASM (8080)</span>
+          <span class="grp">
+            <label class="lbl" title="Автоматически обновлять ASM при рисовании" style="display:flex;align-items:center;gap:3px;cursor:pointer;text-transform:none;font-size:11px;">
+              <input id="chkAutoAsm" type="checkbox" checked> Авто
+            </label>
+            <button id="btnGenAsm" class="primary" style="padding:2px 7px;font-size:11px;">Обновить</button>
+            <button id="btnReadAsm" style="padding:2px 7px;font-size:11px;">Считать ASM</button>
+          </span>
+        </div>
+        <div class="asm-controls">
+          <select id="selDir" title="Директива данных">
+            <option value="db">db (байты)</option>
+            <option value="dw">dw (слова)</option>
+          </select>
+          <select id="selComp" title="Сжатие данных слоя">
+            <option value="rle">RLE сжатие</option>
+            <option value="raw">Без сжатия</option>
+          </select>
+          <select id="selAsmScope" title="Что выводить в ASM">
+            <option value="full">Полная программа</option>
+            <option value="data">Только данные</option>
+          </select>
+          <select id="selOrder" title="Порядок обхода байтов">
+            <option value="bt_lr">Снизу→вверх, слева→направо (нативный)</option>
+            <option value="tb_lr">Сверху→вниз, слева→направо</option>
+            <option value="bt_rl">Снизу→вверх, справа→налево</option>
+            <option value="tb_rl">Сверху→вниз, справа→налево</option>
+            <option value="lr_bt">Слева→направо, снизу→вверх</option>
+            <option value="lr_tb">Слева→направо, сверху→вниз</option>
+          </select>
+        </div>
+        <div class="asm-controls">
+          <button id="btnCopyAsm" style="font-size:11px;padding:2px 7px;">Копировать</button>
+          <button id="btnSaveAsm" style="font-size:11px;padding:2px 7px;">Сохранить .asm</button>
+          <button id="btnLoadAsm" style="font-size:11px;padding:2px 7px;">Открыть .asm</button>
+          <input id="fileAsm" type="file" accept=".asm,.s,.txt" style="display:none;">
+
+        </div>
+        <textarea id="asmOutput" class="asm-text" spellcheck="false" placeholder="Здесь появится сгенерированный ASM код..."></textarea>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Status Bar -->
+  <div class="statusbar">
+    <div class="status-coords" id="statusCoords">X: —, Y: — | Сетка: 256×256 | Зум: 2.00x</div>
+    <div class="msg-area" id="msgArea">Готово.</div>
+  </div>
+</div>
+
+<!-- 256-Color Picker Modal -->
+<div class="modal-backdrop" id="modal256">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="modal256Title">Выбор цвета из палитры Вектор-06Ц (256 цветов BBGGGRRR)</h3>
+      <button id="btnClose256">Закрыть</button>
+    </div>
+    <div class="row" style="font-size:12px;color:var(--muted);" id="hover256Info">Наведите на цвет для просмотра hex / oct / bin.</div>
+    <div class="color256-wrap" id="color256Wrap"></div>
+  </div>
+</div>
+
+<!-- Crop Modal for PNG Import -->
+<div class="modal-backdrop" id="modalCrop">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>Размер картинки не совпадает — выберите область</h3>
+      <button id="btnCloseCrop">Отмена</button>
+    </div>
+    <div class="row" style="font-size:12px;">
+      <span id="cropInfo" class="lbl"></span>
+      <span class="lbl">X:</span><input id="cropX" type="number" value="0" style="width:60px;">
+      <span class="lbl">Y:</span><input id="cropY" type="number" value="0" style="width:60px;">
+      <button id="btnCropModeCut" class="active">Обрезка 1:1</button>
+      <button id="btnCropModeFit">Вписать без сглаж.</button>
+    </div>
+    <div class="crop-canvas-wrap">
+      <canvas id="cropCanvas"></canvas>
+    </div>
+    <div class="row" style="justify-content:flex-end;">
+      <button id="btnApplyCrop" class="primary">Импортировать</button>
+    </div>
+  </div>
+</div>
+
+<!-- Save ASM Filename Modal -->
+<div class="modal-backdrop" id="modalSaveAsm">
+  <div class="modal" style="min-width:340px;">
+    <div class="modal-head">
+      <h3>Сохранить файл ASM</h3>
+      <button id="btnCloseSaveAsm">Отмена</button>
+    </div>
+    <div class="row">
+      <span class="lbl">Имя файла:</span>
+      <input id="inpAsmFilename" type="text" style="flex:1;" value="vector06c_sprite.asm">
+    </div>
+    <div class="row" style="justify-content:flex-end;">
+      <button id="btnConfirmSaveAsm" class="primary">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // --- Hardware Constants ---
+  const MARGIN = 128; // Free drawing margin around target grid on all 4 sides
+  const MAX_UNDO = 50;
+  const ZOOM_FACTOR = 1.15;
+  const DEFAULT_PAL_256 = [
+    0x00, 0xFF, 0x07, 0x38, 0xC0, 0x3F, 0xC7, 0xF8,
+    0x1F, 0x92, 0xDB, 0x03, 0x18, 0x80, 0xE0, 0x1C
+  ];
+  const PALETTE_PRESETS = {
+    balanced: [0x00, 0xFF, 0x07, 0x38, 0xC0, 0x3F, 0xC7, 0xF8, 0x1F, 0x92, 0xDB, 0x03, 0x18, 0x80, 0xE0, 0x1C],
+    pico8:    [0x00, 0x49, 0x43, 0x50, 0x4D, 0x52, 0xDB, 0xFF, 0x47, 0x2F, 0x3F, 0x70, 0xEA, 0x9C, 0x9F, 0xB7],
+    c64:      [0x00, 0xFF, 0x4B, 0xBA, 0x94, 0x6B, 0x81, 0x7F, 0x4C, 0x12, 0x6D, 0x49, 0x52, 0xAE, 0xD4, 0xB6],
+    spectrum: [0x00, 0x80, 0x05, 0x85, 0x28, 0xA8, 0x2D, 0xAD, 0x00, 0xC0, 0x07, 0xC7, 0x38, 0xF8, 0x3F, 0xFF],
+    ega:      [0x00, 0x80, 0x20, 0xA0, 0x04, 0x84, 0x25, 0xB6, 0x49, 0xC0, 0x38, 0xF8, 0x07, 0xC7, 0x3F, 0xFF],
+    msx:      [0x00, 0xFF, 0x22, 0x73, 0xD2, 0xDA, 0x0B, 0xFA, 0x07, 0x67, 0x36, 0x3E, 0x11, 0x95, 0xDB, 0xFF],
+    gameboy:  [0x00, 0x08, 0x11, 0x19, 0x22, 0x2A, 0x33, 0x3B, 0x58, 0x61, 0x6A, 0x73, 0x7B, 0xB3, 0xBB, 0xFF],
+    sepia:    [0x00, 0x02, 0x0A, 0x12, 0x1B, 0x23, 0x2C, 0x35, 0x3D, 0x6E, 0x76, 0x7F, 0xB7, 0xBF, 0xDF, 0xFF],
+    forest:   [0x00, 0x08, 0x10, 0x18, 0x20, 0x28, 0x38, 0x34, 0x1A, 0x23, 0x12, 0x5A, 0x72, 0xBA, 0xEA, 0xFF],
+    neon:     [0x00, 0x41, 0x82, 0xC3, 0xC7, 0x87, 0x47, 0xDF, 0xF8, 0xB8, 0x38, 0x3F, 0x1F, 0x07, 0xE0, 0xFF],
+    gray:     [0x00, 0x09, 0x12, 0x49, 0x52, 0x5B, 0x64, 0x92, 0x9B, 0xA4, 0xAD, 0xB6, 0xDB, 0xE4, 0xF6, 0xFF],
+    pastel:   [0x00, 0x5B, 0x9F, 0xB7, 0xBF, 0xDF, 0xF7, 0xEB, 0xE7, 0xCE, 0xD6, 0xDE, 0xAF, 0xBC, 0x7F, 0xFF],
+    ice:      [0x00, 0x40, 0x80, 0xC0, 0xC8, 0xD0, 0xD8, 0xE0, 0xE8, 0xF0, 0xF8, 0xF9, 0xFA, 0xFC, 0xFE, 0xFF]
+  };
+  const DEFAULT_PAL_512_4 = [
+    0x00, 0x07, 0x38, 0xFF,
+    0x07, 0x00, 0x00, 0x00,
+    0x38, 0x00, 0x00, 0x00,
+    0xFF, 0x00, 0x00, 0x00
+  ];
+  const DEFAULT_PAL_512_7 = [
+    0x00, 0x07, 0x38, 0xC0,
+    0x3F, 0x00, 0x00, 0x00,
+    0xC7, 0x00, 0x00, 0x00,
+    0xF8, 0x00, 0x00, 0x00
+  ];
+  const PLANE_ADDRS = [0x8000, 0xA000, 0xC000, 0xE000];
+  const PLANE_NAMES = ['8000', 'A000', 'C000', 'E000'];
+  const PLANE_WEIGHTS = [8, 4, 2, 1];
+  const PLANE_BITS = [3, 2, 1, 0];
+
+  // --- State ---
+  const state = {
+    mode: '256',       // '256' | '512'
+    pairMode: '4',     // '4' | '7' (for 512 mode)
+    target: 'screen',  // 'screen' | 'sprite'
+    sprW: 16,
+    sprH: 16,
+    gridW: 256,
+    gridH: 256,
+    workW: 256 + MARGIN * 2,
+    workH: 256 + MARGIN * 2,
+    // 4 bitplanes: index 0=8000(+8), 1=A000(+4), 2=C000(+2), 3=E000(+1)
+    planes: [null, null, null, null],
+    activePlanes: [true, true, true, true],
+    palette: [...DEFAULT_PAL_256],
+    curColor: 1,
+    bgColor: 0,
+    tool: 'pencil',
+    brushSize: 1,
+    moveMode: 'replace', // 'replace' | 'overlay'
+    previewMode: 'bw',   // 'bw' | 'color'
+    previewZoom: 'auto', // 'auto' | 1 | 2 | 4 | 8
+    showCenterCursor: false,
+    aspect: '1:1',     // '1:1' | '4:3'
+    asmDirty: false,
+    rightPanelW: 390,
+    previewsBoxH: 290,
+    spaceDown: false,
+    lastSpacePt: null,
+    showGrid: true,
+    // Selection & floating buffer
+    sel: null, // { type:'rect'|'oval', x, y, w, h, mask: Uint8Array, floating: null | { ox, oy, data: Uint8Array } }
+    // Camera
+    zoom: 2.0,
+    offsetX: 0,
+    offsetY: 0,
+    // Undo/Redo
+    undoStack: [],
+    redoStack: [],
+    // Interaction flags
+    isDrawing: false,
+    drawButton: 0,
+    lastDrawPt: null,
+    isPanning: false,
+    lastPanPt: null,
+    isSelecting: false,
+    selStartPt: null,
+    isMovingSel: false,
+    moveLastPt: null,
+    hoverPt: null,
+    // Crop modal
+    cropImg: null,
+    cropMode: 'cut', // 'cut' | 'fit'
+    cropX: 0,
+    cropY: 0,
+    cropDragging: false,
+    cropDragStart: null,
+    autoAsmTimer: null,
+    previewTimer: null,
+  };
+
+  // --- DOM Helpers ---
+  const $ = id => document.getElementById(id);
+  const mainCanvas = $('mainCanvas');
+  const mainCtx = mainCanvas.getContext('2d');
+  const offCanvas = document.createElement('canvas');
+  const offCtx = offCanvas.getContext('2d');
+  const prevCanvases = [0, 1, 2, 3].map(i => $('prev' + i));
+  const prevCtxs = prevCanvases.map(c => c.getContext('2d'));
+
+  function setMsg(text, kind = '') {
+    const el = $('msgArea');
+    el.textContent = text;
+    el.className = 'msg-area' + (kind ? ' ' + kind : '');
+  }
+
+  // --- Color Utilities (BBGGGRRR) ---
+  function v06cToRgb(c) {
+    c &= 0xFF;
+    return [
+      Math.round((c & 7) * 255 / 7),
+      Math.round(((c >> 3) & 7) * 255 / 7),
+      Math.round(((c >> 6) & 3) * 255 / 3)
+    ];
+  }
+  function v06cToCss(c) {
+    const [r, g, b] = v06cToRgb(c);
+    return `rgb(${r},${g},${b})`;
+  }
+  function rgbToV06c(r, g, b) {
+    const rq = Math.max(0, Math.min(7, Math.round(r * 7 / 255)));
+    const gq = Math.max(0, Math.min(7, Math.round(g * 7 / 255)));
+    const bq = Math.max(0, Math.min(3, Math.round(b * 3 / 255)));
+    return (bq << 6) | (gq << 3) | rq;
+  }
+  function v06cDistSq(c1, c2) {
+    const [r1, g1, b1] = v06cToRgb(c1);
+    const [r2, g2, b2] = v06cToRgb(c2);
+    const dr = r1 - r2, dg = g1 - g2, db = b1 - b2;
+    return dr * dr * 0.3 + dg * dg * 0.59 + db * db * 0.11;
+  }
+  function hex8080(v, n = 2) {
+    const s = (v >>> 0).toString(16).toUpperCase().padStart(n, '0');
+    return (/^[A-F]/.test(s) ? '0' : '') + s + 'h';
+  }
+  function fmtOct(c) { return (c & 0xFF).toString(8).padStart(3, '0') + 'q'; }
+  function fmtBin(c) { return (c & 0xFF).toString(2).padStart(8, '0') + 'b'; }
+
+  function pixelAspectX() {
+    const base = state.mode === '512' ? 0.5 : 1.0;
+    return state.aspect === '4:3' ? base * (4 / 3) : base;
+  }
+
+  // --- Plane Allocation & Initialization ---
+  function allocPlanes(w, h) {
+    const size = w * h;
+    return [
+      new Uint8Array(size),
+      new Uint8Array(size),
+      new Uint8Array(size),
+      new Uint8Array(size)
+    ];
+  }
+
+  function recalcDimensions(resetContent = false) {
+    if (state.target === 'screen') {
+      state.gridW = state.mode === '512' ? 512 : 256;
+      state.gridH = 256;
+    } else {
+      const step = state.mode === '512' ? 16 : 8;
+      let w = parseInt($('inpSprW').value, 10) || step;
+      let h = parseInt($('inpSprH').value, 10) || 16;
+      w = Math.max(step, Math.min(state.mode === '512' ? 512 : 256, Math.round(w / step) * step));
+      h = Math.max(1, Math.min(256, h));
+      state.sprW = w;
+      state.sprH = h;
+      $('inpSprW').step = step;
+      $('inpSprW').min = step;
+      $('inpSprW').max = state.mode === '512' ? 512 : 256;
+      $('inpSprW').value = w;
+      $('inpSprH').value = h;
+      state.gridW = w;
+      state.gridH = h;
+    }
+
+    const newW = state.gridW + MARGIN * 2;
+    const newH = state.gridH + MARGIN * 2;
+
+    if (resetContent || !state.planes[0]) {
+      state.workW = newW;
+      state.workH = newH;
+      state.planes = allocPlanes(newW, newH);
+      state.undoStack = [];
+      state.redoStack = [];
+      state.sel = null;
+    } else if (newW !== state.workW || newH !== state.workH) {
+      // Preserve centered grid region when changing sprite/mode size
+      const oldW = state.workW, oldH = state.workH;
+      const oldPlanes = state.planes;
+      const nextPlanes = allocPlanes(newW, newH);
+      const copyW = Math.min(oldW, newW);
+      const copyH = Math.min(oldH, newH);
+      for (let p = 0; p < 4; p++) {
+        for (let y = 0; y < copyH; y++) {
+          for (let x = 0; x < copyW; x++) {
+            nextPlanes[p][y * newW + x] = oldPlanes[p][y * oldW + x];
+          }
+        }
+      }
+      state.workW = newW;
+      state.workH = newH;
+      state.planes = nextPlanes;
+      state.sel = null;
+    }
+
+    offCanvas.width = state.workW;
+    offCanvas.height = state.workH;
+    $('gridInfo').textContent = state.mode === '512'
+      ? `Сетка: ${state.gridW}×${state.gridH} (1:2)`
+      : `Сетка: ${state.gridW}×${state.gridH}`;
+  }
+
+  // --- Palette Slot Access Rules ---
+  function isPaletteSlotAllowed(idx) {
+    const ap = state.activePlanes;
+    if (state.mode === '256') {
+      if (!ap[0] && (idx & 8)) return false;
+      if (!ap[1] && (idx & 4)) return false;
+      if (!ap[2] && (idx & 2)) return false;
+      if (!ap[3] && (idx & 1)) return false;
+      return true;
+    } else {
+      // 512x256
+      const leftAllowed = [0, 1, 2, 3].filter(i => (ap[2] || !(i & 2)) && (ap[3] || !(i & 1)));
+      const rightAllowed = [0, 4, 8, 12].filter(i => (ap[0] || !(i & 8)) && (ap[1] || !(i & 4)));
+      if (state.pairMode === '4') {
+        // Paired 4 colors: left slots 0..3 represent the 4 colors (paired with 4,8,12)
+        if (![0, 1, 2, 3].includes(idx)) return false;
+        const pairRight = [0, 4, 8, 12][idx];
+        return leftAllowed.includes(idx) || rightAllowed.includes(pairRight);
+      } else {
+        return leftAllowed.includes(idx) || rightAllowed.includes(idx);
+      }
+    }
+  }
+
+  function findClosestAllowedColor(targetIdx, preferNonZero = true) {
+    const targetVal = state.palette[targetIdx] ?? 0;
+    const allowed = [];
+    for (let i = 0; i < 16; i++) {
+      if (isPaletteSlotAllowed(i)) allowed.push(i);
+    }
+    if (!allowed.length) return 0;
+    const pool = preferNonZero ? allowed.filter(i => i !== 0) : allowed;
+    const list = pool.length ? pool : allowed;
+    let best = list[0], bestDist = Infinity;
+    for (const idx of list) {
+      const d = v06cDistSq(targetVal, state.palette[idx] ?? 0);
+      if (d < bestDist) {
+        bestDist = d;
+        best = idx;
+      }
+    }
+    return best;
+  }
+
+  function ensureValidSelectedColors() {
+    if (!isPaletteSlotAllowed(state.curColor)) {
+      state.curColor = findClosestAllowedColor(state.curColor, true);
+    }
+    if (!isPaletteSlotAllowed(state.bgColor)) {
+      state.bgColor = isPaletteSlotAllowed(0) ? 0 : findClosestAllowedColor(state.bgColor, false);
+    }
+  }
+
+  function getPairPartner(idx) {
+    if (state.mode === '512' && state.pairMode === '4') {
+      if (idx === 1) return 4;
+      if (idx === 2) return 8;
+      if (idx === 3) return 12;
+      if (idx === 4) return 1;
+      if (idx === 8) return 2;
+      if (idx === 12) return 3;
+    }
+    return -1;
+  }
+
+  // --- Pixel Read / Write on Working Canvas ---
+  function inWork(x, y) {
+    return x >= 0 && y >= 0 && x < state.workW && y < state.workH;
+  }
+
+  function getPixelIdx(x, y, respectActive = true) {
+    if (!inWork(x, y)) return 0;
+    const off = y * state.workW + x;
+    const ap = state.activePlanes;
+    if (state.mode === '256') {
+      const b0 = (!respectActive || ap[0]) ? state.planes[0][off] : 0;
+      const b1 = (!respectActive || ap[1]) ? state.planes[1][off] : 0;
+      const b2 = (!respectActive || ap[2]) ? state.planes[2][off] : 0;
+      const b3 = (!respectActive || ap[3]) ? state.planes[3][off] : 0;
+      return (b0 ? 8 : 0) | (b1 ? 4 : 0) | (b2 ? 2 : 0) | (b3 ? 1 : 0);
+    } else {
+      if ((x & 1) === 0) {
+        // Left half-pixel: C000(+2), E000(+1)
+        const b2 = (!respectActive || ap[2]) ? state.planes[2][off] : 0;
+        const b3 = (!respectActive || ap[3]) ? state.planes[3][off] : 0;
+        return (b2 ? 2 : 0) | (b3 ? 1 : 0);
+      } else {
+        // Right half-pixel: 8000(+8), A000(+4)
+        const b0 = (!respectActive || ap[0]) ? state.planes[0][off] : 0;
+        const b1 = (!respectActive || ap[1]) ? state.planes[1][off] : 0;
+        return (b0 ? 8 : 0) | (b1 ? 4 : 0);
+      }
+    }
+  }
+
+  function setPixelIdx(x, y, colorIdx) {
+    if (!inWork(x, y)) return;
+    const off = y * state.workW + x;
+    const ap = state.activePlanes;
+    if (state.mode === '256') {
+      if (ap[0]) state.planes[0][off] = (colorIdx & 8) ? 1 : 0;
+      if (ap[1]) state.planes[1][off] = (colorIdx & 4) ? 1 : 0;
+      if (ap[2]) state.planes[2][off] = (colorIdx & 2) ? 1 : 0;
+      if (ap[3]) state.planes[3][off] = (colorIdx & 1) ? 1 : 0;
+    } else {
+      if (state.pairMode === '4') {
+        let local = colorIdx;
+        if (colorIdx === 4) local = 1;
+        else if (colorIdx === 8) local = 2;
+        else if (colorIdx === 12) local = 3;
+        if ((x & 1) === 0) {
+          if (ap[2]) state.planes[2][off] = (local & 2) ? 1 : 0;
+          if (ap[3]) state.planes[3][off] = (local & 1) ? 1 : 0;
+        } else {
+          if (ap[0]) state.planes[0][off] = (local & 2) ? 1 : 0;
+          if (ap[1]) state.planes[1][off] = (local & 1) ? 1 : 0;
+        }
+      } else {
+        // 512x256, 7 different colors:
+        // Color 0 clears whichever half-pixel is under cursor.
+        // Left-only colors (1,2,3) ONLY write even x (C000/E000), leaving right half untouched!
+        // Right-only colors (4,8,12) ONLY write odd x (8000/A000), leaving left half untouched!
+        const isLeftColor = (colorIdx === 1 || colorIdx === 2 || colorIdx === 3);
+        const isRightColor = (colorIdx === 4 || colorIdx === 8 || colorIdx === 12);
+        if ((x & 1) === 0) {
+          if (colorIdx === 0 || isLeftColor) {
+            const v = colorIdx & 3;
+            if (ap[2]) state.planes[2][off] = (v & 2) ? 1 : 0;
+            if (ap[3]) state.planes[3][off] = (v & 1) ? 1 : 0;
+          }
+        } else {
+          if (colorIdx === 0 || isRightColor) {
+            const v = ((colorIdx & 8) ? 2 : 0) | ((colorIdx & 4) ? 1 : 0);
+            if (ap[0]) state.planes[0][off] = (v & 2) ? 1 : 0;
+            if (ap[1]) state.planes[1][off] = (v & 1) ? 1 : 0;
+          }
+        }
+      }
+    }
+  }
+
+  function getLogicalColorForMove(idx) {
+    // Convert 4/8/12 -> 1/2/3 in 512 4-color mode so dragging across odd/even columns preserves color
+    if (state.mode === '512' && state.pairMode === '4') {
+      if (idx === 4) return 1;
+      if (idx === 8) return 2;
+      if (idx === 12) return 3;
+    }
+    return idx;
+  }
+
+  function drawBrush(x, y, colorIdx) {
+    const s = state.brushSize;
+    const half = Math.floor((s - 1) / 2);
+    for (let dy = 0; dy < s; dy++) {
+      for (let dx = 0; dx < s; dx++) {
+        setPixelIdx(x - half + dx, y - half + dy, colorIdx);
+      }
+    }
+  }
+
+  function drawLine(x0, y0, x1, y1, colorIdx) {
+    let dx = Math.abs(x1 - x0), dy = Math.abs(y1 - y0);
+    let sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+    let err = dx - dy;
+    while (true) {
+      drawBrush(x0, y0, colorIdx);
+      if (x0 === x1 && y0 === y1) break;
+      const e2 = err * 2;
+      if (e2 > -dy) { err -= dy; x0 += sx; }
+      if (e2 < dx) { err += dx; y0 += sy; }
+    }
+  }
+
+  function floodFill(startX, startY, newColor) {
+    if (!inWork(startX, startY)) return false;
+    const useSel = state.sel && pointInSelection(startX, startY);
+    const targetColor = getPixelIdx(startX, startY, true);
+    let effectiveNew = newColor;
+    if (state.mode === '512' && state.pairMode === '4') {
+      effectiveNew = getLogicalColorForMove(newColor);
+      if (getLogicalColorForMove(targetColor) === effectiveNew) return false;
+    } else if (targetColor === effectiveNew) {
+      return false;
+    }
+
+    const w = state.workW, h = state.workH;
+    const visited = new Uint8Array(w * h);
+    const stack = [[startX, startY]];
+    visited[startY * w + startX] = 1;
+
+    while (stack.length) {
+      const [x, y] = stack.pop();
+      setPixelIdx(x, y, effectiveNew);
+      const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+      for (let i = 0; i < 4; i++) {
+        const nx = x + dirs[i][0], ny = y + dirs[i][1];
+        if (nx >= 0 && ny >= 0 && nx < w && ny < h) {
+          const idx = ny * w + nx;
+          if (!visited[idx] && (!useSel || pointInSelection(nx, ny))) {
+            const c = getPixelIdx(nx, ny, true);
+            const match = (state.mode === '512' && state.pairMode === '4')
+              ? (getLogicalColorForMove(c) === getLogicalColorForMove(targetColor))
+              : (c === targetColor);
+            if (match) {
+              visited[idx] = 1;
+              stack.push([nx, ny]);
+            }
+          }
+        }
+      }
+    }
+    return true;
+  }
+
+  // --- Undo / Redo ---
+  function saveUndo() {
+    const snap = {
+      planes: state.planes.map(p => new Uint8Array(p)),
+      palette: [...state.palette]
+    };
+    state.undoStack.push(snap);
+    if (state.undoStack.length > MAX_UNDO) state.undoStack.shift();
+    state.redoStack = [];
+    updateUndoButtons();
+  }
+
+  function restoreSnap(snap) {
+    state.planes = snap.planes.map(p => new Uint8Array(p));
+    state.palette = [...snap.palette];
+    state.sel = null;
+    updateSelButtons();
+    renderAll();
+    scheduleAutoAsm();
+  }
+
+  function doUndo() {
+    if (!state.undoStack.length) return;
+    commitFloatingSelection(false);
+    state.redoStack.push({
+      planes: state.planes.map(p => new Uint8Array(p)),
+      palette: [...state.palette]
+    });
+    restoreSnap(state.undoStack.pop());
+    updateUndoButtons();
+    setMsg('Отмена выполнена.');
+  }
+
+  function doRedo() {
+    if (!state.redoStack.length) return;
+    state.undoStack.push({
+      planes: state.planes.map(p => new Uint8Array(p)),
+      palette: [...state.palette]
+    });
+    restoreSnap(state.redoStack.pop());
+    updateUndoButtons();
+    setMsg('Повтор выполнен.');
+  }
+
+  function updateUndoButtons() {
+    $('btnUndo').disabled = !state.undoStack.length;
+    $('btnRedo').disabled = !state.redoStack.length;
+  }
+
+  // --- Selection & Floating Move ---
+  function buildSelection(type, x0, y0, x1, y1) {
+    const minX = Math.max(0, Math.min(x0, x1));
+    const minY = Math.max(0, Math.min(y0, y1));
+    const maxX = Math.min(state.workW - 1, Math.max(x0, x1));
+    const maxY = Math.min(state.workH - 1, Math.max(y0, y1));
+    const w = maxX - minX + 1, h = maxY - minY + 1;
+    if (w < 1 || h < 1) return null;
+    const mask = new Uint8Array(w * h);
+    if (type === 'rect') {
+      mask.fill(1);
+    } else {
+      const cx = (w - 1) / 2, cy = (h - 1) / 2;
+      const rx = w / 2, ry = h / 2;
+      for (let dy = 0; dy < h; dy++) {
+        for (let dx = 0; dx < w; dx++) {
+          const nx = (dx - cx) / rx, ny = (dy - cy) / ry;
+          if (nx * nx + ny * ny <= 1.0) mask[dy * w + dx] = 1;
+        }
+      }
+    }
+    return { type, x: minX, y: minY, w, h, mask, floating: null };
+  }
+
+  function liftSelectionIfNeeded() {
+    if (!state.sel || state.sel.floating) return;
+    saveUndo();
+    const { x, y, w, h, mask } = state.sel;
+    const data = new Uint8Array(w * h);
+    for (let dy = 0; dy < h; dy++) {
+      for (let dx = 0; dx < w; dx++) {
+        if (mask[dy * w + dx]) {
+          data[dy * w + dx] = getLogicalColorForMove(getPixelIdx(x + dx, y + dy, true));
+          setPixelIdx(x + dx, y + dy, 0);
+        }
+      }
+    }
+    state.sel.floating = { ox: x, oy: y, data };
+    updateSelButtons();
+  }
+
+  function commitFloatingSelection(clearSel = true) {
+    if (!state.sel) return;
+    if (state.sel.floating) {
+      const { w, h, mask, x, y, floating } = state.sel;
+      const replace = state.moveMode === 'replace';
+      for (let dy = 0; dy < h; dy++) {
+        for (let dx = 0; dx < w; dx++) {
+          if (mask[dy * w + dx]) {
+            const c = floating.data[dy * w + dx];
+            if (replace || c !== 0) {
+              setPixelIdx(x + dx, y + dy, c);
+            }
+          }
+        }
+      }
+      state.sel.floating = null;
+      scheduleAutoAsm();
+    }
+    if (clearSel) state.sel = null;
+    updateSelButtons();
+    renderAll();
+  }
+
+  function fillSelection(colorIdx) {
+    if (!state.sel) return;
+    if (state.sel.floating) commitFloatingSelection(false);
+    saveUndo();
+    const { x, y, w, h, mask } = state.sel;
+    for (let dy = 0; dy < h; dy++) {
+      for (let dx = 0; dx < w; dx++) {
+        if (mask[dy * w + dx]) setPixelIdx(x + dx, y + dy, colorIdx);
+      }
+    }
+    renderAll();
+    scheduleAutoAsm();
+    setMsg(`Выделение заполнено ячейкой ${colorIdx}.`, 'ok');
+  }
+
+  function deleteSelection() {
+    if (!state.sel) return;
+    if (!state.sel.floating) {
+      saveUndo();
+      const { x, y, w, h, mask } = state.sel;
+      for (let dy = 0; dy < h; dy++) {
+        for (let dx = 0; dx < w; dx++) {
+          if (mask[dy * w + dx]) setPixelIdx(x + dx, y + dy, 0);
+        }
+      }
+    }
+    state.sel = null;
+    updateSelButtons();
+    renderAll();
+    scheduleAutoAsm();
+    setMsg('Выделенная область очищена.');
+  }
+
+  function pointInSelection(px, py) {
+    if (!state.sel) return false;
+    const { x, y, w, h, mask } = state.sel;
+    if (px < x || py < y || px >= x + w || py >= y + h) return false;
+    return mask[(py - y) * w + (px - x)] === 1;
+  }
+
+  function updateSelButtons() {
+    $('selActions').style.display = state.sel ? 'flex' : 'none';
+  }
+
+  // --- Plane Non-Empty Check (inside target grid) ---
+  function isPlaneNonEmptyInGrid(pIdx) {
+    const plane = state.planes[pIdx];
+    const x0 = MARGIN, y0 = MARGIN;
+    const x1 = MARGIN + state.gridW, y1 = MARGIN + state.gridH;
+    for (let y = y0; y < y1; y++) {
+      const rowOff = y * state.workW;
+      for (let x = x0; x < x1; x++) {
+        if (state.mode === '512') {
+          if ((pIdx === 2 || pIdx === 3) && (x & 1) !== 0) continue;
+          if ((pIdx === 0 || pIdx === 1) && (x & 1) !== 1) continue;
+        }
+        if (plane[rowOff + x]) return true;
+      }
+    }
+    return false;
+  }
+
+  // --- Rendering ---
+  function resizeMainCanvas() {
+    const wrap = $('canvasWrap');
+    const r = wrap.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    const w = Math.max(100, Math.floor(r.width));
+    const h = Math.max(100, Math.floor(r.height));
+    mainCanvas.width = Math.floor(w * dpr);
+    mainCanvas.height = Math.floor(h * dpr);
+    mainCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function centerCamera() {
+    const wrap = $('canvasWrap');
+    const r = wrap.getBoundingClientRect();
+    const ax = pixelAspectX();
+    const gridVisualW = state.gridW * ax;
+    const gridVisualH = state.gridH;
+    const fitZ = Math.min((r.width - 48) / gridVisualW, (r.height - 48) / gridVisualH);
+    state.zoom = Math.max(0.5, Math.min(32, fitZ > 0 ? fitZ : 2));
+    // Put grid center at viewport center
+    const centerWorkX = MARGIN + state.gridW / 2;
+    const centerWorkY = MARGIN + state.gridH / 2;
+    state.offsetX = r.width / 2 - centerWorkX * ax * state.zoom;
+    state.offsetY = r.height / 2 - centerWorkY * state.zoom;
+    updateHud();
+    renderMainCanvas();
+  }
+
+  function screenToWork(sx, sy) {
+    const ax = pixelAspectX();
+    const wx = Math.floor((sx - state.offsetX) / (state.zoom * ax));
+    const wy = Math.floor((sy - state.offsetY) / state.zoom);
+    return [wx, wy];
+  }
+
+  function renderOffscreen() {
+    const w = state.workW, h = state.workH;
+    const imgData = offCtx.createImageData(w, h);
+    const d = imgData.data;
+    const palRgb = state.palette.map(v06cToRgb);
+    const replace = state.moveMode === 'replace';
+    const sel = state.sel;
+    const flt = sel && sel.floating;
+
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        let cIdx = getPixelIdx(x, y, true);
+        if (flt && x >= sel.x && y >= sel.y && x < sel.x + sel.w && y < sel.y + sel.h) {
+          const lx = x - sel.x, ly = y - sel.y;
+          if (sel.mask[ly * sel.w + lx]) {
+            const fc = flt.data[ly * sel.w + lx];
+            if (replace || fc !== 0) {
+              if (state.mode === '512' && state.pairMode === '4') {
+                cIdx = (x & 1) === 0 ? (fc & 3) : ([0, 4, 8, 12][fc & 3]);
+              } else {
+                cIdx = fc;
+              }
+            }
+          }
+        }
+        const [r, g, b] = palRgb[cIdx] || [0, 0, 0];
+        const p = (y * w + x) * 4;
+        d[p] = r;
+        d[p + 1] = g;
+        d[p + 2] = b;
+        d[p + 3] = 255;
+      }
+    }
+    offCtx.putImageData(imgData, 0, 0);
+  }
+
+  function renderMainCanvas() {
+    const wrap = $('canvasWrap');
+    const r = wrap.getBoundingClientRect();
+    const vw = r.width, vh = r.height;
+    const ax = pixelAspectX();
+    const zx = state.zoom * ax;
+    const zy = state.zoom;
+
+    mainCtx.imageSmoothingEnabled = false;
+    mainCtx.fillStyle = '#242429';
+    mainCtx.fillRect(0, 0, vw, vh);
+
+    // Draw working canvas image
+    renderOffscreen();
+    mainCtx.drawImage(offCanvas, state.offsetX, state.offsetY, state.workW * zx, state.workH * zy);
+
+    // Dim free margin slightly outside the target grid
+    const gx0 = state.offsetX + MARGIN * zx;
+    const gy0 = state.offsetY + MARGIN * zy;
+    const gw = state.gridW * zx;
+    const gh = state.gridH * zy;
+
+    mainCtx.fillStyle = 'rgba(0, 0, 0, 0.34)';
+    // Top, Bottom, Left, Right strips inside working canvas
+    const wx0 = state.offsetX, wy0 = state.offsetY;
+    const ww = state.workW * zx, wh = state.workH * zy;
+    mainCtx.fillRect(wx0, wy0, ww, gy0 - wy0);
+    mainCtx.fillRect(wx0, gy0 + gh, ww, wy0 + wh - (gy0 + gh));
+    mainCtx.fillRect(wx0, gy0, gx0 - wx0, gh);
+    mainCtx.fillRect(gx0 + gw, gy0, wx0 + ww - (gx0 + gw), gh);
+
+    // Working canvas outer border
+    mainCtx.strokeStyle = 'rgba(255,255,255,0.14)';
+    mainCtx.lineWidth = 1;
+    mainCtx.strokeRect(wx0 + 0.5, wy0 + 0.5, ww, wh);
+
+    // Grid lines inside target area
+    if (state.showGrid) {
+      // Fine 1px grid
+      if (zx >= 4 && zy >= 4) {
+        mainCtx.strokeStyle = 'rgba(255,255,255,0.12)';
+        mainCtx.beginPath();
+        for (let i = 0; i <= state.gridW; i++) {
+          const sx = gx0 + i * zx;
+          mainCtx.moveTo(sx, gy0);
+          mainCtx.lineTo(sx, gy0 + gh);
+        }
+        for (let j = 0; j <= state.gridH; j++) {
+          const sy = gy0 + j * zy;
+          mainCtx.moveTo(gx0, sy);
+          mainCtx.lineTo(gx0 + gw, sy);
+        }
+        mainCtx.stroke();
+      }
+
+      // Byte/8px coarse grid (in 512 mode, 1 byte-pair = 16 narrow px horizontally, 8px vertically)
+      const stepX = state.mode === '512' ? 16 : 8;
+      const stepY = 8;
+      mainCtx.strokeStyle = 'rgba(255,255,255,0.28)';
+      mainCtx.beginPath();
+      for (let i = 0; i <= state.gridW; i += stepX) {
+        const sx = gx0 + i * zx;
+        mainCtx.moveTo(sx, gy0);
+        mainCtx.lineTo(sx, gy0 + gh);
+      }
+      for (let j = 0; j <= state.gridH; j += stepY) {
+        const sy = gy0 + j * zy;
+        mainCtx.moveTo(gx0, sy);
+        mainCtx.lineTo(gx0 + gw, sy);
+      }
+      mainCtx.stroke();
+    }
+
+    // Target grid highlight border
+    mainCtx.strokeStyle = '#ff9e4f';
+    mainCtx.lineWidth = 1.5;
+    mainCtx.strokeRect(gx0, gy0, gw, gh);
+
+    // Selection overlay
+    if (state.sel) {
+      const s = state.sel;
+      const sx = state.offsetX + s.x * zx;
+      const sy = state.offsetY + s.y * zy;
+      const sw = s.w * zx;
+      const sh = s.h * zy;
+      mainCtx.save();
+      mainCtx.strokeStyle = '#ff9e4f';
+      mainCtx.lineWidth = 1.5;
+      mainCtx.setLineDash([5, 4]);
+      if (s.type === 'rect') {
+        mainCtx.strokeRect(sx, sy, sw, sh);
+      } else {
+        mainCtx.beginPath();
+        mainCtx.ellipse(sx + sw / 2, sy + sh / 2, sw / 2, sh / 2, 0, 0, Math.PI * 2);
+        mainCtx.stroke();
+      }
+      mainCtx.restore();
+    }
+
+    // Hover brush cursor (mouse) or center cursor (keyboard panning/Space)
+    if (state.showCenterCursor) {
+      const [cx, cy] = screenToWork(vw / 2, vh / 2);
+      const s = state.brushSize;
+      const half = Math.floor((s - 1) / 2);
+      const bx = state.offsetX + (cx - half) * zx;
+      const by = state.offsetY + (cy - half) * zy;
+      const bpx = state.offsetX + (cx + 0.5) * zx;
+      const bpy = state.offsetY + (cy + 0.5) * zy;
+      mainCtx.save();
+      mainCtx.strokeStyle = '#ff9e4f';
+      mainCtx.lineWidth = 1.5;
+      mainCtx.strokeRect(bx, by, s * zx, s * zy);
+      mainCtx.beginPath();
+      mainCtx.moveTo(bpx - 10, bpy);
+      mainCtx.lineTo(bpx + 10, bpy);
+      mainCtx.moveTo(bpx, bpy - 10);
+      mainCtx.lineTo(bpx, bpy + 10);
+      mainCtx.stroke();
+      mainCtx.restore();
+    } else if (state.hoverPt && inWork(state.hoverPt[0], state.hoverPt[1]) && state.tool === 'pencil') {
+      const s = state.brushSize;
+      const half = Math.floor((s - 1) / 2);
+      const bx = state.offsetX + (state.hoverPt[0] - half) * zx;
+      const by = state.offsetY + (state.hoverPt[1] - half) * zy;
+      mainCtx.strokeStyle = 'rgba(255,255,255,0.75)';
+      mainCtx.lineWidth = 1;
+      mainCtx.strokeRect(bx, by, s * zx, s * zy);
+    }
+  }
+
+  function schedulePreviews(delay = 500) {
+    clearTimeout(state.previewTimer);
+    state.previewTimer = setTimeout(renderPreviews, delay);
+  }
+
+  function renderPreviews() {
+    clearTimeout(state.previewTimer);
+    const gw = state.gridW, gh = state.gridH;
+    const colMode = state.previewMode === 'color';
+    const pw = state.mode === '512' ? Math.max(1, gw >> 1) : gw;
+    const ph = gh;
+
+    for (let p = 0; p < 4; p++) {
+      const cv = prevCanvases[p];
+      const ctx = prevCtxs[p];
+      const wrapBox = cv.parentElement;
+      const bw = Math.max(32, (wrapBox && wrapBox.clientWidth > 0) ? wrapBox.clientWidth - 2 : 168);
+      const bh = Math.max(32, (wrapBox && wrapBox.clientHeight > 0) ? wrapBox.clientHeight - 2 : 104);
+
+      // Fit cleanly inside box while keeping aspect ratio (1:1 or 4:3)
+      const ax = state.aspect === '4:3' ? (4 / 3) : 1.0;
+      const visualW = pw * ax;
+      const scale = Math.min(bw / visualW, bh / ph);
+      const dw = Math.max(1, Math.round(visualW * scale));
+      const dh = Math.max(1, Math.round(ph * scale));
+      if (cv.width !== dw || cv.height !== dh) {
+        cv.width = dw;
+        cv.height = dh;
+      }
+      cv.style.width = dw + 'px';
+      cv.style.height = dh + 'px';
+
+      const img = ctx.createImageData(dw, dh);
+      const d = img.data;
+      const plane = state.planes[p];
+      const weight = PLANE_WEIGHTS[p];
+      const [fr, fg, fb] = colMode ? v06cToRgb(state.palette[weight]) : [240, 240, 240];
+      const [br, bg, bb] = colMode ? v06cToRgb(state.palette[0]) : [0, 0, 0];
+      let hasAny = false;
+
+      // Exact full scan so status is always 100% accurate
+      for (let y = 0; y < ph && !hasAny; y++) {
+        const rowOff = (MARGIN + y) * state.workW;
+        for (let x = 0; x < pw; x++) {
+          const wx = state.mode === '512'
+            ? MARGIN + x * 2 + ((p === 0 || p === 1) ? 1 : 0)
+            : MARGIN + x;
+          if (plane[rowOff + wx]) { hasAny = true; break; }
+        }
+      }
+
+      // OR-downsample when preview is smaller than source so 1px details are never dropped
+      for (let dy = 0; dy < dh; dy++) {
+        const y0 = Math.floor(dy * ph / dh);
+        const y1 = Math.max(y0 + 1, Math.min(ph, Math.ceil((dy + 1) * ph / dh)));
+        for (let dx = 0; dx < dw; dx++) {
+          const x0 = Math.floor(dx * pw / dw);
+          const x1 = Math.max(x0 + 1, Math.min(pw, Math.ceil((dx + 1) * pw / dw)));
+          let hit = 0;
+          for (let y = y0; y < y1 && !hit; y++) {
+            const rowOff = (MARGIN + y) * state.workW;
+            for (let x = x0; x < x1; x++) {
+              const wx = state.mode === '512'
+                ? MARGIN + x * 2 + ((p === 0 || p === 1) ? 1 : 0)
+                : MARGIN + x;
+              if (plane[rowOff + wx]) { hit = 1; break; }
+            }
+          }
+          const o = (dy * dw + dx) * 4;
+          d[o] = hit ? fr : br;
+          d[o + 1] = hit ? fg : bg;
+          d[o + 2] = hit ? fb : bb;
+          d[o + 3] = 255;
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+
+      // Update card status
+      const card = $('pcard' + p);
+      card.classList.toggle('inactive', !state.activePlanes[p]);
+      const st = $('pstat' + p);
+      st.textContent = hasAny ? (state.activePlanes[p] ? 'есть' : 'есть (выкл)') : 'пуст';
+      st.className = hasAny ? 'nonempty' : '';
+
+      // Update dot color on plane bar
+      $('dot' + p).style.background = v06cToCss(state.palette[weight]);
+    }
+  }
+
+  function renderPalette() {
+    const grid = $('paletteGrid');
+    grid.innerHTML = '';
+    for (let i = 0; i < 16; i++) {
+      const c = state.palette[i];
+      const allowed = isPaletteSlotAllowed(i);
+      const div = document.createElement('div');
+      div.className = 'pal-slot'
+        + (!allowed ? ' locked' : '')
+        + (i === state.curColor ? ' primary-sel' : '')
+        + (i === state.bgColor ? ' secondary-sel' : '');
+      div.style.background = v06cToCss(c);
+      div.title = `Ячейка ${i}: ${hex8080(c)} (${fmtOct(c)})` + (!allowed ? ' — заблокирована' : '');
+      div.innerHTML = `<span>${i}</span>${i === state.bgColor ? '<span class="badge-r">ПКМ</span>' : ''}`;
+      if (allowed) {
+        div.addEventListener('mousedown', e => {
+          e.preventDefault();
+          if (e.button === 2) {
+            state.bgColor = i;
+          } else {
+            state.curColor = i;
+          }
+          renderPalette();
+        });
+        div.addEventListener('contextmenu', e => e.preventDefault());
+      }
+      grid.appendChild(div);
+    }
+
+    const cur = state.palette[state.curColor];
+    $('curSwatch').style.background = v06cToCss(cur);
+    const partner = getPairPartner(state.curColor);
+    const pairTxt = partner >= 0 ? ` (=яч.${partner})` : '';
+    $('curSwatchInfo').innerHTML =
+      `Ячейка <b>${state.curColor}</b>${pairTxt}<br>${hex8080(cur)} · ${fmtOct(cur)}`;
+  }
+
+  function renderAll() {
+    renderPalette();
+    renderMainCanvas();
+    renderPreviews();
+  }
+
+  function updateHud() {
+    $('canvasHud').textContent = `Зум: ${state.zoom.toFixed(2)}x`;
+    const p = state.hoverPt;
+    if (p) {
+      const gx = p[0] - MARGIN, gy = p[1] - MARGIN;
+      const inside = gx >= 0 && gy >= 0 && gx < state.gridW && gy < state.gridH;
+      const vy = inside ? (state.gridH - 1 - gy) : gy;
+      const mark = inside ? '✓' : 'за сеткой';
+      $('statusCoords').textContent = `X: ${gx}, Y: ${vy} (снизу) [${mark}] | ${state.gridW}×${state.gridH} | ${state.zoom.toFixed(2)}x`;
+    } else {
+      $('statusCoords').textContent = `X: —, Y: — | ${state.gridW}×${state.gridH} | ${state.zoom.toFixed(2)}x`;
+    }
+  }
+
+  // --- 256-Color Picker Modal ---
+  function build256Picker() {
+    const wrap = $('color256Wrap');
+    wrap.innerHTML = '';
+    for (let b = 0; b < 4; b++) {
+      const block = document.createElement('div');
+      block.className = 'color256-block';
+      block.innerHTML = `<div class="color256-block-title">Синий (B) = ${b} (${(b << 6).toString(8).padStart(3,'0')}q+)</div>`;
+      const grid = document.createElement('div');
+      grid.className = 'color256-grid';
+      for (let g = 0; g < 8; g++) {
+        for (let r = 0; r < 8; r++) {
+          const val = (b << 6) | (g << 3) | r;
+          const btn = document.createElement('button');
+          btn.className = 'c256-cell' + (state.palette[state.curColor] === val ? ' cur' : '');
+          btn.style.background = v06cToCss(val);
+          btn.title = `${hex8080(val)} (${fmtOct(val)})`;
+          btn.addEventListener('mouseenter', () => {
+            $('hover256Info').textContent = `Цвет: ${hex8080(val)} | ${fmtOct(val)} | ${fmtBin(val)} | R=${r} G=${g} B=${b}`;
+          });
+          btn.addEventListener('click', () => {
+            saveUndo();
+            state.palette[state.curColor] = val;
+            const partner = getPairPartner(state.curColor);
+            if (partner >= 0) state.palette[partner] = val;
+            syncPalettePresetName();
+            $('modal256').classList.remove('open');
+            renderAll();
+            scheduleAutoAsm();
+            setMsg(`Ячейка ${state.curColor}${partner >= 0 ? ' (и ' + partner + ')' : ''} = ${hex8080(val)}.`, 'ok');
+          });
+          grid.appendChild(btn);
+        }
+      }
+      block.appendChild(grid);
+      wrap.appendChild(block);
+    }
+  }
+
+  // --- PNG Import, Crop Dialog & Quantization ---
+  function openImageFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const img = new Image();
+      img.onload = () => {
+        if (img.width === state.gridW && img.height === state.gridH) {
+          importImageToCanvas(img, 0, 0, 'cut');
+        } else {
+          state.cropImg = img;
+          state.cropMode = 'cut';
+          state.cropX = 0;
+          state.cropY = 0;
+          $('cropX').value = 0;
+          $('cropY').value = 0;
+          $('btnCropModeCut').classList.add('active');
+          $('btnCropModeFit').classList.remove('active');
+          $('cropInfo').textContent = `Файл: ${img.width}×${img.height} → Сетка: ${state.gridW}×${state.gridH}`;
+          $('modalCrop').classList.add('open');
+          renderCropCanvas();
+        }
+      };
+      img.onerror = () => setMsg('Не удалось прочитать файл изображения.', 'err');
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function renderCropCanvas() {
+    const img = state.cropImg;
+    if (!img) return;
+    const cv = $('cropCanvas');
+    const ctx = cv.getContext('2d');
+    const maxDim = 560;
+    const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+    const dw = Math.max(1, Math.round(img.width * scale));
+    const dh = Math.max(1, Math.round(img.height * scale));
+    cv.width = dw;
+    cv.height = dh;
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, dw, dh);
+    ctx.drawImage(img, 0, 0, dw, dh);
+
+    if (state.cropMode === 'cut') {
+      const rx = state.cropX * scale;
+      const ry = state.cropY * scale;
+      const rw = state.gridW * scale;
+      const rh = state.gridH * scale;
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.fillRect(0, 0, dw, ry);
+      ctx.fillRect(0, ry + rh, dw, dh - (ry + rh));
+      ctx.fillRect(0, ry, rx, rh);
+      ctx.fillRect(rx + rw, ry, dw - (rx + rw), rh);
+      ctx.strokeStyle = '#ff9e4f';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(rx, ry, rw, rh);
+    } else {
+      ctx.strokeStyle = '#6fdc8c';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(1, 1, dw - 2, dh - 2);
+    }
+  }
+
+  function quantizeColors(colorCounts, maxColors) {
+    // Sort by frequency descending, keep distinct colors greedily
+    const sorted = Array.from(colorCounts.entries()).sort((a, b) => b[1] - a[1]);
+    if (sorted.length <= maxColors) {
+      return sorted.map(e => e[0]);
+    }
+    const chosen = [sorted[0][0]];
+    // Farthest-first selection among top frequent candidates for better diversity
+    const pool = sorted.slice(1, Math.min(sorted.length, 64)).map(e => e[0]);
+    while (chosen.length < maxColors && pool.length) {
+      let bestIdx = 0, bestScore = -1;
+      for (let i = 0; i < pool.length; i++) {
+        let minD = Infinity;
+        for (let j = 0; j < chosen.length; j++) {
+          const d = v06cDistSq(pool[i], chosen[j]);
+          if (d < minD) minD = d;
+        }
+        if (minD > bestScore) { bestScore = minD; bestIdx = i; }
+      }
+      chosen.push(pool.splice(bestIdx, 1)[0]);
+    }
+    return chosen;
+  }
+
+  function nearestPaletteIndex(v06c, candidateIndices) {
+    let best = candidateIndices[0], bestD = Infinity;
+    for (let i = 0; i < candidateIndices.length; i++) {
+      const idx = candidateIndices[i];
+      const d = v06cDistSq(v06c, state.palette[idx]);
+      if (d < bestD) { bestD = d; best = idx; }
+    }
+    return best;
+  }
+
+  function importImageToCanvas(img, cropX, cropY, mode) {
+    const gw = state.gridW, gh = state.gridH;
+    const tmp = document.createElement('canvas');
+    tmp.width = gw;
+    tmp.height = gh;
+    const tctx = tmp.getContext('2d');
+    tctx.imageSmoothingEnabled = false;
+    tctx.fillStyle = '#000';
+    tctx.fillRect(0, 0, gw, gh);
+    if (mode === 'fit') {
+      tctx.drawImage(img, 0, 0, img.width, img.height, 0, 0, gw, gh);
+    } else {
+      tctx.drawImage(img, cropX, cropY, gw, gh, 0, 0, gw, gh);
+    }
+    const pixels = tctx.getImageData(0, 0, gw, gh).data;
+
+    // Count colors rounded to BBGGGRRR
+    const counts = new Map();
+    const vImg = new Uint8Array(gw * gh);
+    for (let i = 0; i < gw * gh; i++) {
+      const a = pixels[i * 4 + 3];
+      const c = a < 128 ? 0 : rgbToV06c(pixels[i * 4], pixels[i * 4 + 1], pixels[i * 4 + 2]);
+      vImg[i] = c;
+      counts.set(c, (counts.get(c) || 0) + 1);
+    }
+
+    saveUndo();
+    let maxColors;
+    if (state.mode === '256') maxColors = 16;
+    else maxColors = state.pairMode === '4' ? 4 : 7;
+
+    const uniqueCount = counts.size;
+    const reduced = uniqueCount > maxColors;
+    const chosen = quantizeColors(counts, maxColors);
+
+    if (state.mode === '256') {
+      for (let i = 0; i < 16; i++) {
+        state.palette[i] = i < chosen.length ? chosen[i] : 0;
+      }
+      const allIdx = Array.from({ length: 16 }, (_, i) => i);
+      for (let y = 0; y < gh; y++) {
+        for (let x = 0; x < gw; x++) {
+          const idx = nearestPaletteIndex(vImg[y * gw + x], allIdx);
+          // Write directly to all 4 planes on import
+          const off = (MARGIN + y) * state.workW + (MARGIN + x);
+          state.planes[0][off] = (idx & 8) ? 1 : 0;
+          state.planes[1][off] = (idx & 4) ? 1 : 0;
+          state.planes[2][off] = (idx & 2) ? 1 : 0;
+          state.planes[3][off] = (idx & 1) ? 1 : 0;
+        }
+      }
+    } else if (state.pairMode === '4') {
+      for (let i = 0; i < 4; i++) {
+        const val = i < chosen.length ? chosen[i] : 0;
+        state.palette[i] = val;
+        if (i > 0) state.palette[[0, 4, 8, 12][i]] = val;
+      }
+      const cIdxList = [0, 1, 2, 3];
+      for (let y = 0; y < gh; y++) {
+        for (let x = 0; x < gw; x++) {
+          const local = nearestPaletteIndex(vImg[y * gw + x], cIdxList);
+          const off = (MARGIN + y) * state.workW + (MARGIN + x);
+          if ((x & 1) === 0) {
+            state.planes[2][off] = (local & 2) ? 1 : 0;
+            state.planes[3][off] = (local & 1) ? 1 : 0;
+          } else {
+            state.planes[0][off] = (local & 2) ? 1 : 0;
+            state.planes[1][off] = (local & 1) ? 1 : 0;
+          }
+        }
+      }
+    } else {
+      // 512x256 7 colors: slot 0 shared, 1,2,3 left, 4,8,12 right
+      state.palette[0] = chosen[0] || 0;
+      const leftSlots = [1, 2, 3];
+      const rightSlots = [4, 8, 12];
+      for (let i = 0; i < 3; i++) {
+        state.palette[leftSlots[i]] = chosen[1 + i] !== undefined ? chosen[1 + i] : state.palette[0];
+        state.palette[rightSlots[i]] = chosen[4 + i] !== undefined ? chosen[4 + i] : state.palette[0];
+      }
+      const lAvail = [0, 1, 2, 3];
+      const rAvail = [0, 4, 8, 12];
+      for (let y = 0; y < gh; y++) {
+        for (let x = 0; x < gw; x++) {
+          const c = vImg[y * gw + x];
+          const off = (MARGIN + y) * state.workW + (MARGIN + x);
+          if ((x & 1) === 0) {
+            const idx = nearestPaletteIndex(c, lAvail);
+            state.planes[2][off] = (idx & 2) ? 1 : 0;
+            state.planes[3][off] = (idx & 1) ? 1 : 0;
+          } else {
+            const idx = nearestPaletteIndex(c, rAvail);
+            state.planes[0][off] = (idx & 8) ? 1 : 0;
+            state.planes[1][off] = (idx & 4) ? 1 : 0;
+          }
+        }
+      }
+    }
+
+    syncPalettePresetName();
+    renderAll();
+    scheduleAutoAsm();
+    if (reduced) {
+      setMsg(`PNG импортирован: было ${uniqueCount} цв. (после BBGGGRRR) — выполнено квантование до ${maxColors} цв.!`, 'warn');
+    } else {
+      setMsg(`PNG импортирован успешно (${uniqueCount} из ${maxColors} цв.).`, 'ok');
+    }
+  }
+
+  function exportPng() {
+    const gw = state.gridW, gh = state.gridH;
+    const tmp = document.createElement('canvas');
+    tmp.width = gw;
+    tmp.height = gh;
+    const tctx = tmp.getContext('2d');
+    const img = tctx.createImageData(gw, gh);
+    const d = img.data;
+    const palRgb = state.palette.map(v06cToRgb);
+    for (let y = 0; y < gh; y++) {
+      for (let x = 0; x < gw; x++) {
+        const cIdx = getPixelIdx(MARGIN + x, MARGIN + y, true);
+        const [r, g, b] = palRgb[cIdx] || [0, 0, 0];
+        const o = (y * gw + x) * 4;
+        d[o] = r; d[o + 1] = g; d[o + 2] = b; d[o + 3] = 255;
+      }
+    }
+    tctx.putImageData(img, 0, 0);
+    const a = document.createElement('a');
+    a.download = `vector06c_${state.mode}_${gw}x${gh}.png`;
+    a.href = tmp.toDataURL('image/png');
+    a.click();
+    setMsg(`Экспортирован PNG (${gw}×${gh}).`, 'ok');
+  }
+
+  // --- ASM Generator & Parser ---
+  function getExportPlanes() {
+    // User rule: active planes always exported; disabled planes exported only if non-empty in grid
+    const list = [];
+    for (let p = 3; p >= 0; p--) { // Order: E000, C000, A000, 8000
+      if (state.activePlanes[p] || isPlaneNonEmptyInGrid(p)) {
+        list.push(p);
+      }
+    }
+    return list;
+  }
+
+  function byteColsCount() {
+    return state.mode === '512' ? (state.gridW >> 4) : (state.gridW >> 3);
+  }
+
+  function getPlaneByte(pIdx, col, rowFromBottom) {
+    // rowFromBottom: 0 = bottom row of grid, gridH-1 = top row
+    const y = MARGIN + (state.gridH - 1 - rowFromBottom);
+    const rowOff = y * state.workW;
+    const plane = state.planes[pIdx];
+    let val = 0;
+    for (let b = 0; b < 8; b++) {
+      let wx;
+      if (state.mode === '512') {
+        const isRight = (pIdx === 0 || pIdx === 1) ? 1 : 0;
+        wx = MARGIN + col * 16 + b * 2 + isRight;
+      } else {
+        wx = MARGIN + col * 8 + b;
+      }
+      if (plane[rowOff + wx]) val |= (0x80 >> b);
+    }
+    return val;
+  }
+
+  function setPlaneByte(pIdx, col, rowFromBottom, val) {
+    const y = MARGIN + (state.gridH - 1 - rowFromBottom);
+    const rowOff = y * state.workW;
+    const plane = state.planes[pIdx];
+    for (let b = 0; b < 8; b++) {
+      let wx;
+      if (state.mode === '512') {
+        const isRight = (pIdx === 0 || pIdx === 1) ? 1 : 0;
+        wx = MARGIN + col * 16 + b * 2 + isRight;
+      } else {
+        wx = MARGIN + col * 8 + b;
+      }
+      plane[rowOff + wx] = (val & (0x80 >> b)) ? 1 : 0;
+    }
+  }
+
+  function getTraversalCoords(order, cols, rows) {
+    const coords = [];
+    const colAsc = [...Array(cols).keys()];
+    const colDesc = [...colAsc].reverse();
+    const rowAsc = [...Array(rows).keys()];      // bottom -> top
+    const rowDesc = [...rowAsc].reverse();       // top -> bottom
+    if (order === 'bt_lr') {
+      for (const c of colAsc) for (const r of rowAsc) coords.push([c, r]);
+    } else if (order === 'tb_lr') {
+      for (const c of colAsc) for (const r of rowDesc) coords.push([c, r]);
+    } else if (order === 'bt_rl') {
+      for (const c of colDesc) for (const r of rowAsc) coords.push([c, r]);
+    } else if (order === 'tb_rl') {
+      for (const c of colDesc) for (const r of rowDesc) coords.push([c, r]);
+    } else if (order === 'lr_bt') {
+      for (const r of rowAsc) for (const c of colAsc) coords.push([c, r]);
+    } else { // lr_tb
+      for (const r of rowDesc) for (const c of colAsc) coords.push([c, r]);
+    }
+    return coords;
+  }
+
+  function formatDataLines(bytes, dir) {
+    const lines = [];
+    if (dir === 'dw') {
+      const words = [];
+      for (let i = 0; i < bytes.length; i += 2) {
+        const lo = bytes[i];
+        const hi = i + 1 < bytes.length ? bytes[i + 1] : 0;
+        words.push((hi << 8) | lo);
+      }
+      for (let i = 0; i < words.length; i += 8) {
+        lines.push('        dw ' + words.slice(i, i + 8).map(w => hex8080(w, 4)).join(', '));
+      }
+    } else {
+      for (let i = 0; i < bytes.length; i += 16) {
+        lines.push('        db ' + bytes.slice(i, i + 16).map(b => hex8080(b, 2)).join(', '));
+      }
+    }
+    return lines;
+  }
+
+  function rleEncode(bytes) {
+    const out = [];
+    let i = 0;
+    while (i < bytes.length) {
+      // Check run length
+      let run = 1;
+      while (i + run < bytes.length && bytes[i + run] === bytes[i] && run < 127) run++;
+      if (run >= 2) {
+        out.push(run, bytes[i]);
+        i += run;
+      } else {
+        const start = i;
+        let lit = 0;
+        while (i < bytes.length && lit < 127) {
+          if (i + 1 < bytes.length && bytes[i + 1] === bytes[i] && i + 2 < bytes.length && bytes[i + 2] === bytes[i]) break;
+          i++; lit++;
+        }
+        if (lit === 0) { lit = 1; i++; }
+        out.push(0x80 | lit);
+        for (let k = 0; k < lit; k++) out.push(bytes[start + k]);
+      }
+    }
+    out.push(0x00); // end of stream
+    return out;
+  }
+
+  function rleDecode(encoded) {
+    const out = [];
+    let i = 0;
+    while (i < encoded.length) {
+      const ctrl = encoded[i++] & 0xFF;
+      if (ctrl === 0) break;
+      if (ctrl & 0x80) {
+        const n = ctrl & 0x7F;
+        for (let k = 0; k < n && i < encoded.length; k++) out.push(encoded[i++] & 0xFF);
+      } else {
+        const val = i < encoded.length ? (encoded[i++] & 0xFF) : 0;
+        for (let k = 0; k < ctrl; k++) out.push(val);
+      }
+    }
+    return out;
+  }
+
+  function generateAsm() {
+    const dir = $('selDir').value;
+    const order = $('selOrder').value;
+    const useRle = $('selComp').value === 'rle';
+    const dataOnly = $('selAsmScope').value === 'data';
+    const cols = byteColsCount();
+    const rows = state.gridH;
+    const exported = getExportPlanes();
+    const is512 = state.mode === '512';
+    const coords = getTraversalCoords(order, cols, rows);
+
+    const meta = {
+      v: 1,
+      mode: state.mode,
+      target: state.target,
+      w: state.gridW,
+      h: state.gridH,
+      pairMode: state.pairMode,
+      dir,
+      order,
+      rle: useRle,
+      scope: dataOnly ? 'data' : 'full',
+      planes: state.activePlanes.map(v => v ? 1 : 0),
+      exported,
+      palette: state.palette
+    };
+
+    const orderNames = {
+      bt_lr: 'снизу->вверх, слева->направо (нативный Вектор-06Ц)',
+      tb_lr: 'сверху->вниз, слева->направо',
+      bt_rl: 'снизу->вверх, справа->налево',
+      tb_rl: 'сверху->вниз, справа->налево',
+      lr_bt: 'слева->направо, снизу->вверх (по строкам)',
+      lr_tb: 'слева->направо, сверху->вниз (по строкам)'
+    };
+
+    const out = [];
+    out.push(`; @v06c ${JSON.stringify(meta)}`);
+    out.push(`; Вектор-06Ц | режим ${state.mode}x256 | ${state.target === 'screen' ? 'весь экран' : 'спрайт ' + state.gridW + 'x' + state.gridH}`);
+    out.push(`; Слои в данных: ${exported.length ? exported.map(p => PLANE_NAMES[p] + 'h').join(', ') : 'нет (все пусты)'}`);
+    out.push(`; Порядок: ${orderNames[order]} | Формат: ${dir}`);
+    if (!dataOnly) {
+    out.push('');
+    out.push('        org  0100h');
+    out.push('');
+    out.push('start:  di');
+    out.push('        xra  a');
+    out.push('        out  10h            ; выключить квазидиск');
+    out.push('        lxi  sp, 8000h      ; стек под экраном');
+    out.push('');
+    out.push('        ; Вектор кадрового прерывания RST 7 (0038h)');
+    out.push('        mvi  a, 0C3h        ; код команды JMP');
+    out.push('        sta  0038h');
+    out.push('        lxi  h, irq');
+    out.push('        shld 0039h');
+    out.push('');
+    out.push('        ; Очистить экран 8000h..FFFFh');
+    out.push('        lxi  h, 8000h');
+    out.push('clr:    mvi  m, 0');
+    out.push('        inx  h');
+    out.push('        mov  a, h');
+    out.push('        ora  a');
+    out.push('        jnz  clr');
+    out.push('');
+
+    // Draw calls for each exported plane
+    const startCol = state.target === 'screen' ? 0 : Math.floor((32 - cols) / 2);
+    const startRow = state.target === 'screen' ? 0 : Math.floor((256 - rows) / 2);
+    exported.forEach(p => {
+      const addr = PLANE_ADDRS[p];
+      out.push(`        ; Вывод слоя ${PLANE_NAMES[p]}h`);
+      out.push(`        lxi  d, plane_${PLANE_NAMES[p]}`);
+      out.push(`        mvi  h, ${hex8080(((addr >> 8) + startCol), 2)}     ; стартовая полоса`);
+      out.push(`        mvi  l, ${hex8080(startRow, 2)}     ; нижняя строка Y`);
+      out.push('        call draw_plane');
+    });
+
+    out.push('');
+    out.push('main:   ei');
+    out.push('        hlt                 ; ждём прерывание кадра');
+    out.push('        jmp  main');
+    out.push('');
+
+    // Minimal draw_plane matching chosen traversal order
+    if (useRle) {
+      const innerSize = (order === 'lr_bt' || order === 'lr_tb') ? cols : rows;
+      const startHAdj = (order === 'bt_rl' || order === 'tb_rl') ? `        mov  a, h\n        adi  ${cols - 1}\n        mov  h, a` : null;
+      const startLAdj = (order === 'tb_lr' || order === 'tb_rl' || order === 'lr_tb') ? `        mov  a, l\n        adi  ${rows - 1}\n        mov  l, a` : null;
+      const stepInner = (order === 'lr_bt' || order === 'lr_tb') ? 'inr  h'
+                      : (order === 'tb_lr' || order === 'tb_rl') ? 'dcr  l'
+                      : 'inr  l';
+      const stepOuter = (order === 'lr_bt') ? 'inr  l'
+                      : (order === 'lr_tb') ? 'dcr  l'
+                      : (order === 'bt_rl' || order === 'tb_rl') ? 'dcr  h'
+                      : 'inr  h';
+      out.push(`; ---------- ВЫВОД RLE-СЛОЯ (${cols} полос x ${rows} строк) ----------`);
+      out.push('; Формат RLE: 00h=конец, 01h..7Fh=повтор байта N раз, 81h..FFh=(N&7Fh) литералов');
+      out.push('draw_plane:');
+      if (startHAdj) startHAdj.split('\n').forEach(l => out.push(l));
+      if (startLAdj) startLAdj.split('\n').forEach(l => out.push(l));
+      out.push('        shld dp_base');
+      out.push(`        mvi  a, ${innerSize === 256 ? 0 : innerSize}          ; 0 = 256`);
+      out.push('        sta  dp_inner');
+      out.push('rle_next:');
+      out.push('        ldax d');
+      out.push('        inx  d');
+      out.push('        ora  a');
+      out.push('        rz                  ; 00h = конец слоя');
+      out.push('        jm   rle_lit');
+      out.push('        mov  b, a           ; повтор байта B раз');
+      out.push('        ldax d');
+      out.push('        inx  d');
+      out.push('        mov  c, a');
+      out.push('rle_rep_lp:');
+      out.push('        mov  a, c');
+      out.push('        call emit_byte');
+      out.push('        dcr  b');
+      out.push('        jnz  rle_rep_lp');
+      out.push('        jmp  rle_next');
+      out.push('rle_lit:');
+      out.push('        ani  7Fh            ; B литералов подряд');
+      out.push('        mov  b, a');
+      out.push('rle_lit_lp:');
+      out.push('        ldax d');
+      out.push('        inx  d');
+      out.push('        call emit_byte');
+      out.push('        dcr  b');
+      out.push('        jnz  rle_lit_lp');
+      out.push('        jmp  rle_next');
+      out.push('emit_byte:');
+      out.push('        mov  m, a');
+      out.push(`        ${stepInner}`);
+      out.push('        lda  dp_inner');
+      out.push('        dcr  a');
+      out.push('        sta  dp_inner');
+      out.push('        rnz');
+      out.push(`        mvi  a, ${innerSize === 256 ? 0 : innerSize}`);
+      out.push('        sta  dp_inner');
+      out.push('        lhld dp_base');
+      out.push(`        ${stepOuter}`);
+      out.push('        shld dp_base');
+      out.push('        ret');
+    } else {
+    out.push(`; ---------- ВЫВОД ОДНОГО СЛОЯ (${cols} полос x ${rows} строк) ----------`);
+    if (order === 'bt_lr') {
+      out.push('draw_plane:');
+      out.push(`        mvi  c, ${cols}`);
+      out.push('dp_col: push h');
+      out.push(`        mvi  b, ${rows === 256 ? 0 : rows}          ; 0 = 256 строк`);
+      out.push('dp_row: ldax d');
+      out.push('        mov  m, a');
+      out.push('        inx  d');
+      out.push('        inr  l');
+      out.push('        dcr  b');
+      out.push('        jnz  dp_row');
+      out.push('        pop  h');
+      out.push('        inr  h');
+      out.push('        dcr  c');
+      out.push('        jnz  dp_col');
+      out.push('        ret');
+    } else if (order === 'tb_lr') {
+      out.push('draw_plane:');
+      out.push('        mov  a, l');
+      out.push(`        adi  ${rows - 1}`);
+      out.push('        mov  l, a');
+      out.push(`        mvi  c, ${cols}`);
+      out.push('dp_col: push h');
+      out.push(`        mvi  b, ${rows === 256 ? 0 : rows}`);
+      out.push('dp_row: ldax d');
+      out.push('        mov  m, a');
+      out.push('        inx  d');
+      out.push('        dcr  l');
+      out.push('        dcr  b');
+      out.push('        jnz  dp_row');
+      out.push('        pop  h');
+      out.push('        inr  h');
+      out.push('        dcr  c');
+      out.push('        jnz  dp_col');
+      out.push('        ret');
+    } else if (order === 'bt_rl') {
+      out.push('draw_plane:');
+      out.push('        mov  a, h');
+      out.push(`        adi  ${cols - 1}`);
+      out.push('        mov  h, a');
+      out.push(`        mvi  c, ${cols}`);
+      out.push('dp_col: push h');
+      out.push(`        mvi  b, ${rows === 256 ? 0 : rows}`);
+      out.push('dp_row: ldax d');
+      out.push('        mov  m, a');
+      out.push('        inx  d');
+      out.push('        inr  l');
+      out.push('        dcr  b');
+      out.push('        jnz  dp_row');
+      out.push('        pop  h');
+      out.push('        dcr  h');
+      out.push('        dcr  c');
+      out.push('        jnz  dp_col');
+      out.push('        ret');
+    } else if (order === 'tb_rl') {
+      out.push('draw_plane:');
+      out.push('        mov  a, h');
+      out.push(`        adi  ${cols - 1}`);
+      out.push('        mov  h, a');
+      out.push('        mov  a, l');
+      out.push(`        adi  ${rows - 1}`);
+      out.push('        mov  l, a');
+      out.push(`        mvi  c, ${cols}`);
+      out.push('dp_col: push h');
+      out.push(`        mvi  b, ${rows === 256 ? 0 : rows}`);
+      out.push('dp_row: ldax d');
+      out.push('        mov  m, a');
+      out.push('        inx  d');
+      out.push('        dcr  l');
+      out.push('        dcr  b');
+      out.push('        jnz  dp_row');
+      out.push('        pop  h');
+      out.push('        dcr  h');
+      out.push('        dcr  c');
+      out.push('        jnz  dp_col');
+      out.push('        ret');
+    } else if (order === 'lr_bt') {
+      out.push('draw_plane:');
+      out.push(`        mvi  b, ${rows === 256 ? 0 : rows}`);
+      out.push('dp_row: push h');
+      out.push(`        mvi  c, ${cols}`);
+      out.push('dp_col: ldax d');
+      out.push('        mov  m, a');
+      out.push('        inx  d');
+      out.push('        inr  h');
+      out.push('        dcr  c');
+      out.push('        jnz  dp_col');
+      out.push('        pop  h');
+      out.push('        inr  l');
+      out.push('        dcr  b');
+      out.push('        jnz  dp_row');
+      out.push('        ret');
+    } else { // lr_tb
+      out.push('draw_plane:');
+      out.push('        mov  a, l');
+      out.push(`        adi  ${rows - 1}`);
+      out.push('        mov  l, a');
+      out.push(`        mvi  b, ${rows === 256 ? 0 : rows}`);
+      out.push('dp_row: push h');
+      out.push(`        mvi  c, ${cols}`);
+      out.push('dp_col: ldax d');
+      out.push('        mov  m, a');
+      out.push('        inx  d');
+      out.push('        inr  h');
+      out.push('        dcr  c');
+      out.push('        jnz  dp_col');
+      out.push('        pop  h');
+      out.push('        dcr  l');
+      out.push('        dcr  b');
+      out.push('        jnz  dp_row');
+      out.push('        ret');
+    }
+
+    }
+    out.push('');
+    out.push('; ---------- ПРЕРЫВАНИЕ RST 7: установка палитры 50 раз/сек ----------');
+    out.push('irq:    push psw');
+    out.push('        push b');
+    out.push('        push d');
+    out.push('        push h');
+    out.push('        mvi  a, 88h');
+    out.push('        out  00h            ; обычный режим ВВ55');
+    out.push(`        mvi  d, ${is512 ? '10h' : '00h'}         ; ${is512 ? 'бит 4 = режим 512x256' : 'режим 256x256'}`);
+    out.push('        lxi  h, palette');
+    out.push('        mvi  b, 0');
+    out.push('pal:    mov  a, b');
+    out.push('        ora  d');
+    out.push('        out  02h            ; выбрать ячейку палитры');
+    out.push('        mov  a, m');
+    out.push('        out  0Ch            ; повтор записи для надёжности');
+    out.push('        out  0Ch');
+    out.push('        out  0Ch');
+    out.push('        out  0Ch');
+    out.push('        out  0Ch');
+    out.push('        inx  h');
+    out.push('        inr  b');
+    out.push('        mov  a, b');
+    out.push('        cpi  16');
+    out.push('        jc   pal');
+    out.push('        lda  border');
+    out.push('        ora  d');
+    out.push('        out  02h');
+    out.push('        mvi  a, 0FFh');
+    out.push('        out  03h            ; прокрутка = 0');
+    out.push('        pop  h');
+    out.push('        pop  d');
+    out.push('        pop  b');
+    out.push('        pop  psw');
+    out.push('        ei');
+    out.push('        ret');
+    out.push('');
+    }
+    out.push('');
+    out.push('; ---------- ДАННЫЕ ----------');
+    if (useRle) {
+      out.push('dp_base:  dw 0');
+      out.push('dp_inner: db 0');
+    }
+    out.push('border: db 0');
+    out.push('; Палитра: все 16 ячеек (BBGGGRRR)');
+    out.push('palette:');
+    out.push('        db ' + state.palette.slice(0, 8).map(c => hex8080(c, 2)).join(', '));
+    out.push('        db ' + state.palette.slice(8, 16).map(c => hex8080(c, 2)).join(', '));
+
+    exported.forEach(p => {
+      const rawBytes = coords.map(([c, r]) => getPlaneByte(p, c, r));
+      const dataBytes = useRle ? rleEncode(rawBytes) : rawBytes;
+      const ratioNote = useRle ? ` (RLE: ${dataBytes.length} вместо ${rawBytes.length} байт)` : `, ${rawBytes.length} байт`;
+      out.push('');
+      out.push(`; Слой ${PLANE_NAMES[p]}h (+${PLANE_WEIGHTS[p]})${ratioNote}`);
+      out.push(`plane_${PLANE_NAMES[p]}:`);
+      out.push(...formatDataLines(dataBytes, dir));
+    });
+
+    $('asmOutput').value = out.join('\n');
+    setAsmDirty(false);
+  }
+
+  function setAsmDirty(dirty) {
+    state.asmDirty = dirty;
+    $('btnGenAsm').classList.toggle('dirty', dirty);
+    $('btnGenAsm').title = dirty ? 'Есть изменения — нажмите «Обновить»' : 'Обновить ASM код';
+  }
+
+  function scheduleAutoAsm() {
+    setAsmDirty(true);
+    if (!$('chkAutoAsm').checked) {
+      setMsg('ASM устарел — нажмите «Обновить».', 'warn');
+      return;
+    }
+    clearTimeout(state.autoAsmTimer);
+    state.autoAsmTimer = setTimeout(generateAsm, 180);
+  }
+
+  function parseAsmNumber(tok) {
+    tok = tok.trim();
+    if (!tok) return NaN;
+    if (/^0x[0-9a-f]+$/i.test(tok)) return parseInt(tok.slice(2), 16);
+    if (/^[0-9a-f]+h$/i.test(tok)) return parseInt(tok.slice(0, -1), 16);
+    if (/^[0-7]+q$/i.test(tok)) return parseInt(tok.slice(0, -1), 8);
+    if (/^[01]+b$/i.test(tok)) return parseInt(tok.slice(0, -1), 2);
+    if (/^\d+$/.test(tok)) return parseInt(tok, 10);
+    return NaN;
+  }
+
+  function readAsmFromTextarea() {
+    const text = $('asmOutput').value;
+    if (!text.trim()) {
+      setMsg('Поле ASM пусто.', 'warn');
+      return;
+    }
+    const metaMatch = text.match(/^\s*;\s*@v06c\s+(\{.*\})/m);
+    if (!metaMatch) {
+      setMsg('Не найдена строка метаданных "; @v06c {...}". Сгенерируйте ASM этим редактором.', 'err');
+      return;
+    }
+    let meta;
+    try {
+      meta = JSON.parse(metaMatch[1]);
+    } catch (e) {
+      setMsg('Ошибка чтения метаданных @v06c: ' + e.message, 'err');
+      return;
+    }
+
+    // Apply metadata
+    state.mode = meta.mode === '512' ? '512' : '256';
+    state.pairMode = meta.pairMode === '7' ? '7' : '4';
+    state.target = meta.target === 'sprite' ? 'sprite' : 'screen';
+    $('selMode').value = state.mode;
+    $('selPairMode').value = state.pairMode;
+    $('selPairMode').style.display = state.mode === '512' ? '' : 'none';
+    $('selTarget').value = state.target;
+    $('spriteDims').style.display = state.target === 'sprite' ? 'flex' : 'none';
+    if (state.target === 'sprite') {
+      $('inpSprW').value = meta.w;
+      $('inpSprH').value = meta.h;
+    }
+    if (meta.dir === 'db' || meta.dir === 'dw') $('selDir').value = meta.dir;
+    if (meta.order) $('selOrder').value = meta.order;
+    if (typeof meta.rle === 'boolean') $('selComp').value = meta.rle ? 'rle' : 'raw';
+    if (meta.scope === 'data' || meta.scope === 'full') $('selAsmScope').value = meta.scope;
+
+    recalcDimensions(true);
+
+    if (Array.isArray(meta.planes) && meta.planes.length === 4) {
+      state.activePlanes = meta.planes.map(Boolean);
+      syncPlaneButtons();
+    }
+    if (Array.isArray(meta.palette) && meta.palette.length === 16) {
+      state.palette = meta.palette.map(v => v & 0xFF);
+    }
+
+    // Parse labels palette: and plane_XXXX:
+    const sections = {};
+    let curLabel = null;
+    const lines = text.split(/\r?\n/);
+    for (const raw of lines) {
+      const noCom = raw.split(';')[0].trim();
+      if (!noCom) continue;
+      const lblM = noCom.match(/^([A-Za-z_][A-Za-z0-9_]*):\s*(.*)$/);
+      let rest = noCom;
+      if (lblM) {
+        curLabel = lblM[1].toLowerCase();
+        if (!sections[curLabel]) sections[curLabel] = [];
+        rest = lblM[2].trim();
+      }
+      if (!curLabel || !rest) continue;
+      const dirM = rest.match(/^(db|dw)\s+(.+)$/i);
+      if (dirM) {
+        const isDw = dirM[1].toLowerCase() === 'dw';
+        const vals = dirM[2].split(',');
+        for (const t of vals) {
+          const n = parseAsmNumber(t);
+          if (!Number.isNaN(n)) {
+            if (isDw) {
+              sections[curLabel].push(n & 0xFF, (n >> 8) & 0xFF);
+            } else {
+              sections[curLabel].push(n & 0xFF);
+            }
+          }
+        }
+      }
+    }
+
+    // Override palette from actual db lines if edited manually
+    if (sections.palette && sections.palette.length >= 16) {
+      state.palette = sections.palette.slice(0, 16).map(v => v & 0xFF);
+    }
+
+    const cols = byteColsCount();
+    const rows = state.gridH;
+    const coords = getTraversalCoords(meta.order || 'bt_lr', cols, rows);
+    let loadedPlanes = 0;
+
+    for (let p = 0; p < 4; p++) {
+      const key = 'plane_' + PLANE_NAMES[p].toLowerCase();
+      const raw = sections[key];
+      if (!raw || !raw.length) continue;
+      const bytes = meta.rle ? rleDecode(raw) : raw;
+      for (let i = 0; i < coords.length && i < bytes.length; i++) {
+        setPlaneByte(p, coords[i][0], coords[i][1], bytes[i]);
+      }
+      loadedPlanes++;
+    }
+
+    ensureValidSelectedColors();
+    syncPalettePresetName();
+    centerCamera();
+    renderAll();
+    setMsg(`ASM успешно считан: режим ${state.mode}×256, слоёв загружено: ${loadedPlanes}.`, 'ok');
+  }
+
+  function syncPlaneButtons() {
+    document.querySelectorAll('.plane-btn').forEach(btn => {
+      const p = parseInt(btn.dataset.plane, 10);
+      btn.classList.toggle('active', state.activePlanes[p]);
+    });
+  }
+
+  // --- Wire UI Events ---
+  function convertPlanesBetweenModes(oldMode, newMode) {
+    if (oldMode === newMode) return;
+    const oldW = state.workW, oldH = state.workH;
+    const oldGW = state.gridW, oldGH = state.gridH;
+    const oldPlanes = state.planes;
+
+    // Adjust sprite width proportionally so the 4 bitplanes stay 1:1 with hardware memory
+    if (state.target === 'sprite') {
+      if (oldMode === '256' && newMode === '512') {
+        $('inpSprW').value = Math.min(512, Math.max(16, state.sprW * 2));
+      } else if (oldMode === '512' && newMode === '256') {
+        $('inpSprW').value = Math.min(256, Math.max(8, Math.round((state.sprW / 2) / 8) * 8));
+      }
+    }
+
+    state.mode = newMode;
+    recalcDimensions(true); // allocates clean new planes with new workW/workH
+
+    const copyH = Math.min(oldGH, state.gridH);
+    if (oldMode === '256' && newMode === '512') {
+      // Hardware 256 -> 512: each (gx, gy) splits into left (2*gx) for C000/E000 and right (2*gx+1) for 8000/A000
+      const cols = Math.min(oldGW, state.gridW >> 1);
+      for (let gy = 0; gy < copyH; gy++) {
+        const syOff = (MARGIN + gy) * oldW;
+        const dyOff = (MARGIN + gy) * state.workW;
+        for (let gx = 0; gx < cols; gx++) {
+          const sx = MARGIN + gx;
+          const dlx = MARGIN + gx * 2;
+          const drx = dlx + 1;
+          state.planes[2][dyOff + dlx] = oldPlanes[2][syOff + sx]; // C000
+          state.planes[3][dyOff + dlx] = oldPlanes[3][syOff + sx]; // E000
+          state.planes[0][dyOff + drx] = oldPlanes[0][syOff + sx]; // 8000
+          state.planes[1][dyOff + drx] = oldPlanes[1][syOff + sx]; // A000
+        }
+      }
+    } else if (oldMode === '512' && newMode === '256') {
+      // Hardware 512 -> 256: merge left (2*gx) C000/E000 and right (2*gx+1) 8000/A000 back into (gx, gy)
+      const cols = Math.min(oldGW >> 1, state.gridW);
+      for (let gy = 0; gy < copyH; gy++) {
+        const syOff = (MARGIN + gy) * oldW;
+        const dyOff = (MARGIN + gy) * state.workW;
+        for (let gx = 0; gx < cols; gx++) {
+          const slx = MARGIN + gx * 2;
+          const srx = slx + 1;
+          const dx = MARGIN + gx;
+          state.planes[2][dyOff + dx] = oldPlanes[2][syOff + slx]; // C000
+          state.planes[3][dyOff + dx] = oldPlanes[3][syOff + slx]; // E000
+          state.planes[0][dyOff + dx] = oldPlanes[0][syOff + srx]; // 8000
+          state.planes[1][dyOff + dx] = oldPlanes[1][syOff + srx]; // A000
+        }
+      }
+    }
+  }
+
+  $('selMode').addEventListener('change', () => {
+    commitFloatingSelection(true);
+    saveUndo();
+    const oldMode = state.mode;
+    const newMode = $('selMode').value;
+    $('selPairMode').style.display = newMode === '512' ? '' : 'none';
+    convertPlanesBetweenModes(oldMode, newMode);
+    if (newMode === '512' && state.pairMode === '4') {
+      state.palette[4] = state.palette[1];
+      state.palette[8] = state.palette[2];
+      state.palette[12] = state.palette[3];
+    }
+    ensureValidSelectedColors();
+    syncPalettePresetName();
+    centerCamera();
+    renderAll();
+    scheduleAutoAsm();
+    saveSettings();
+    setMsg(`Режим ${newMode}×256: 4 битовых слоя преобразованы без смещения.`);
+  });
+
+  $('selPairMode').addEventListener('change', () => {
+    state.pairMode = $('selPairMode').value;
+    if (state.pairMode === '4') {
+      state.palette[4] = state.palette[1];
+      state.palette[8] = state.palette[2];
+      state.palette[12] = state.palette[3];
+    }
+    ensureValidSelectedColors();
+    renderAll();
+    scheduleAutoAsm();
+    saveSettings();
+    setMsg(state.pairMode === '4' ? 'Режим 512: 4 общих цвета (пары 1=4, 2=8, 3=12).' : 'Режим 512: 7 разных цветов.');
+  });
+
+  $('selTarget').addEventListener('change', () => {
+    commitFloatingSelection(true);
+    state.target = $('selTarget').value;
+    $('spriteDims').style.display = state.target === 'sprite' ? 'flex' : 'none';
+    recalcDimensions(false);
+    centerCamera();
+    renderAll();
+    scheduleAutoAsm();
+    saveSettings();
+    setMsg(state.target === 'sprite' ? `Режим спрайта (${state.gridW}×${state.gridH}).` : 'Режим: весь экран.');
+  });
+
+  $('btnApplySpr').addEventListener('click', () => {
+    commitFloatingSelection(true);
+    recalcDimensions(false);
+    centerCamera();
+    renderAll();
+    scheduleAutoAsm();
+    saveSettings();
+    setMsg(`Размер спрайта: ${state.gridW}×${state.gridH}.`, 'ok');
+  });
+
+  $('btnUndo').addEventListener('click', doUndo);
+  $('btnRedo').addEventListener('click', doRedo);
+  $('btnClear').addEventListener('click', () => {
+    commitFloatingSelection(true);
+    saveUndo();
+    for (let p = 0; p < 4; p++) {
+      if (state.activePlanes[p]) state.planes[p].fill(0);
+    }
+    renderAll();
+    scheduleAutoAsm();
+    setMsg('Активные слои очищены.');
+  });
+  $('btnCenter').addEventListener('click', centerCamera);
+
+  $('chkGrid').addEventListener('change', () => {
+    state.showGrid = $('chkGrid').checked;
+    saveSettings();
+    renderMainCanvas();
+  });
+
+  // Tools
+  document.querySelectorAll('[data-tool]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const t = btn.dataset.tool;
+      if (t !== 'move' && state.sel && state.sel.floating) {
+        commitFloatingSelection(true);
+      }
+      state.tool = t;
+      document.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('active', b === btn));
+      const curDropper = `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M2 22l1-1h3l9-9' stroke='%23000000' stroke-width='3.5'/><path d='M2 22l1-1h3l9-9'/><path d='M3 21v-3l9-9'/><path d='m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z' fill='%23ff9e4f'/></svg>") 2 22, crosshair`;
+      const curBucket = `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='m19 11-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11Z' fill='%2333333d'/><path d='m5 2 5 5'/><path d='M2 13h15'/><path d='M22 20a2 2 0 1 1-4 0c0-1.6 1.7-2.4 2-4 .3 1.6 2 2.4 2 4Z' fill='%23ff9e4f' stroke='%23ff9e4f'/></svg>") 20 20, crosshair`;
+      mainCanvas.style.cursor = t === 'move' ? 'move' : (t === 'eyedropper' ? curDropper : (t === 'fill' ? curBucket : 'crosshair'));
+    });
+  });
+
+  $('selBrush').addEventListener('change', () => {
+    state.brushSize = parseInt($('selBrush').value, 10) || 1;
+  });
+  $('selMoveMode').addEventListener('change', () => {
+    state.moveMode = $('selMoveMode').value;
+    renderMainCanvas();
+  });
+  $('btnCommitSel').addEventListener('click', () => commitFloatingSelection(true));
+  $('btnDeleteSel').addEventListener('click', deleteSelection);
+
+  // Plane toggles
+  document.querySelectorAll('.plane-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const p = parseInt(btn.dataset.plane, 10);
+      state.activePlanes[p] = !state.activePlanes[p];
+      btn.classList.toggle('active', state.activePlanes[p]);
+      ensureValidSelectedColors();
+      renderAll();
+      scheduleAutoAsm();
+    });
+  });
+
+  // Preview mode toggle
+  $('btnPrevBW').addEventListener('click', () => {
+    state.previewMode = 'bw';
+    $('btnPrevBW').classList.add('active');
+    $('btnPrevCol').classList.remove('active');
+    saveSettings();
+    renderPreviews();
+  });
+  $('btnPrevCol').addEventListener('click', () => {
+    state.previewMode = 'color';
+    $('btnPrevCol').classList.add('active');
+    $('btnPrevBW').classList.remove('active');
+    saveSettings();
+    renderPreviews();
+  });
+
+  // 256-color modal
+  function syncPalettePresetName() {
+    let matched = 'custom';
+    for (const [key, arr] of Object.entries(PALETTE_PRESETS)) {
+      if (arr.length === 16 && arr.every((v, i) => v === state.palette[i])) {
+        matched = key;
+        break;
+      }
+    }
+    $('selPalPreset').value = matched;
+  }
+
+  $('selPalPreset').addEventListener('change', () => {
+    const key = $('selPalPreset').value;
+    const preset = PALETTE_PRESETS[key];
+    if (!preset) return;
+    saveUndo();
+    state.palette = [...preset];
+    if (state.mode === '512' && state.pairMode === '4') {
+      state.palette[4] = state.palette[1];
+      state.palette[8] = state.palette[2];
+      state.palette[12] = state.palette[3];
+    }
+    renderAll();
+    scheduleAutoAsm();
+    saveSettings();
+    setMsg(`Применена палитра: ${$('selPalPreset').selectedOptions[0].textContent}.`, 'ok');
+  });
+
+  $('btnPick256').addEventListener('click', () => {
+    if (!isPaletteSlotAllowed(state.curColor)) return;
+    $('modal256Title').textContent = `Выбор цвета для ячейки ${state.curColor} (256 цветов BBGGGRRR)`;
+    build256Picker();
+    $('modal256').classList.add('open');
+  });
+  $('btnClose256').addEventListener('click', () => $('modal256').classList.remove('open'));
+  $('modal256').addEventListener('click', e => {
+    if (e.target === $('modal256')) $('modal256').classList.remove('open');
+  });
+
+  // PNG Open / Save
+  $('btnOpenImg').addEventListener('click', () => $('fileImg').click());
+  $('fileImg').addEventListener('change', e => {
+    openImageFile(e.target.files[0]);
+    e.target.value = '';
+  });
+  $('btnSavePng').addEventListener('click', exportPng);
+
+  // Crop modal events
+  $('btnCloseCrop').addEventListener('click', () => $('modalCrop').classList.remove('open'));
+  $('btnCropModeCut').addEventListener('click', () => {
+    state.cropMode = 'cut';
+    $('btnCropModeCut').classList.add('active');
+    $('btnCropModeFit').classList.remove('active');
+    renderCropCanvas();
+  });
+  $('btnCropModeFit').addEventListener('click', () => {
+    state.cropMode = 'fit';
+    $('btnCropModeFit').classList.add('active');
+    $('btnCropModeCut').classList.remove('active');
+    renderCropCanvas();
+  });
+  $('cropX').addEventListener('input', () => {
+    state.cropX = parseInt($('cropX').value, 10) || 0;
+    renderCropCanvas();
+  });
+  $('cropY').addEventListener('input', () => {
+    state.cropY = parseInt($('cropY').value, 10) || 0;
+    renderCropCanvas();
+  });
+  $('cropCanvas').addEventListener('mousedown', e => {
+    if (state.cropMode !== 'cut' || !state.cropImg) return;
+    state.cropDragging = true;
+    state.cropDragStart = [e.clientX, e.clientY, state.cropX, state.cropY];
+  });
+  window.addEventListener('mousemove', e => {
+    if (!state.cropDragging || !state.cropImg) return;
+    const cv = $('cropCanvas');
+    const scale = cv.width / state.cropImg.width;
+    const dx = Math.round((e.clientX - state.cropDragStart[0]) / scale);
+    const dy = Math.round((e.clientY - state.cropDragStart[1]) / scale);
+    state.cropX = state.cropDragStart[2] + dx;
+    state.cropY = state.cropDragStart[3] + dy;
+    $('cropX').value = state.cropX;
+    $('cropY').value = state.cropY;
+    renderCropCanvas();
+  });
+  window.addEventListener('mouseup', () => { state.cropDragging = false; });
+  $('btnApplyCrop').addEventListener('click', () => {
+    if (state.cropImg) {
+      importImageToCanvas(state.cropImg, state.cropX, state.cropY, state.cropMode);
+    }
+    $('modalCrop').classList.remove('open');
+  });
+
+  // ASM Controls
+  $('btnGenAsm').addEventListener('click', () => {
+    generateAsm();
+    setMsg('ASM код обновлён.', 'ok');
+  });
+  $('btnReadAsm').addEventListener('click', readAsmFromTextarea);
+  $('selDir').addEventListener('change', () => { saveSettings(); scheduleAutoAsm(); });
+  $('selOrder').addEventListener('change', () => { saveSettings(); scheduleAutoAsm(); });
+  $('chkAutoAsm').addEventListener('change', () => {
+    saveSettings();
+    if ($('chkAutoAsm').checked && state.asmDirty) {
+      generateAsm();
+      setMsg('ASM код обновлён.', 'ok');
+    }
+  });
+  $('btnCopyAsm').addEventListener('click', async () => {
+    const txt = $('asmOutput').value;
+    try {
+      await navigator.clipboard.writeText(txt);
+      setMsg('ASM скопирован в буфер обмена.', 'ok');
+    } catch (e) {
+      const ta = $('asmOutput');
+      ta.select();
+      document.execCommand('copy');
+      setMsg('ASM скопирован.', 'ok');
+    }
+  });
+  $('btnSaveAsm').addEventListener('click', () => {
+    $('inpAsmFilename').value = `vector06c_${state.mode}_${state.gridW}x${state.gridH}.asm`;
+    $('modalSaveAsm').classList.add('open');
+    setTimeout(() => $('inpAsmFilename').select(), 50);
+  });
+  $('btnCloseSaveAsm').addEventListener('click', () => $('modalSaveAsm').classList.remove('open'));
+  $('modalSaveAsm').addEventListener('click', e => {
+    if (e.target === $('modalSaveAsm')) $('modalSaveAsm').classList.remove('open');
+  });
+  $('btnConfirmSaveAsm').addEventListener('click', () => {
+    let fname = ($('inpAsmFilename').value || '').trim() || `vector06c_${state.mode}_${state.gridW}x${state.gridH}.asm`;
+    if (!/\.(asm|s|txt)$/i.test(fname)) fname += '.asm';
+    const blob = new Blob([$('asmOutput').value], { type: 'text/plain;charset=utf-8' });
+    const a = document.createElement('a');
+    a.download = fname;
+    a.href = URL.createObjectURL(blob);
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    $('modalSaveAsm').classList.remove('open');
+    setMsg(`Файл "${fname}" сохранён.`, 'ok');
+  });
+  const SETTINGS_KEY = 'vector06c_editor_settings_v1';
+  function saveSettings() {
+    try {
+      const cfg = {
+        mode: state.mode,
+        pairMode: state.pairMode,
+        target: state.target,
+        sprW: state.sprW,
+        sprH: state.sprH,
+        aspect: state.aspect,
+        previewMode: state.previewMode,
+        showGrid: state.showGrid,
+        asmDir: $('selDir').value,
+        asmOrder: $('selOrder').value,
+        asmComp: $('selComp').value,
+        asmScope: $('selAsmScope').value,
+        autoAsm: $('chkAutoAsm').checked,
+        rightPanelW: state.rightPanelW,
+        previewsBoxH: state.previewsBoxH,
+        palPreset: $('selPalPreset').value
+      };
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(cfg));
+    } catch (e) {}
+  }
+
+  function loadSettings() {
+    try {
+      const raw = localStorage.getItem(SETTINGS_KEY);
+      if (!raw) return;
+      const cfg = JSON.parse(raw);
+      if (cfg.mode === '512' || cfg.mode === '256') {
+        state.mode = cfg.mode;
+        $('selMode').value = cfg.mode;
+        $('selPairMode').style.display = cfg.mode === '512' ? '' : 'none';
+      }
+      if (cfg.pairMode === '4' || cfg.pairMode === '7') {
+        state.pairMode = cfg.pairMode;
+        $('selPairMode').value = cfg.pairMode;
+      }
+      if (cfg.target === 'sprite' || cfg.target === 'screen') {
+        state.target = cfg.target;
+        $('selTarget').value = cfg.target;
+        $('spriteDims').style.display = cfg.target === 'sprite' ? 'flex' : 'none';
+      }
+      if (typeof cfg.sprW === 'number') $('inpSprW').value = cfg.sprW;
+      if (typeof cfg.sprH === 'number') $('inpSprH').value = cfg.sprH;
+      if (cfg.aspect === '4:3' || cfg.aspect === '1:1') {
+        state.aspect = cfg.aspect;
+        $('selAspect').value = cfg.aspect;
+      }
+      if (cfg.previewMode === 'color' || cfg.previewMode === 'bw') {
+        state.previewMode = cfg.previewMode;
+        $('btnPrevBW').classList.toggle('active', cfg.previewMode === 'bw');
+        $('btnPrevCol').classList.toggle('active', cfg.previewMode === 'color');
+      }
+      if (typeof cfg.showGrid === 'boolean') {
+        state.showGrid = cfg.showGrid;
+        $('chkGrid').checked = cfg.showGrid;
+      }
+      if (cfg.asmDir === 'db' || cfg.asmDir === 'dw') $('selDir').value = cfg.asmDir;
+      if (cfg.asmOrder) $('selOrder').value = cfg.asmOrder;
+      if (cfg.asmComp === 'rle' || cfg.asmComp === 'raw') $('selComp').value = cfg.asmComp;
+      if (cfg.asmScope === 'data' || cfg.asmScope === 'full') $('selAsmScope').value = cfg.asmScope;
+      if (typeof cfg.autoAsm === 'boolean') $('chkAutoAsm').checked = cfg.autoAsm;
+      if (typeof cfg.rightPanelW === 'number' && cfg.rightPanelW >= 260) {
+        state.rightPanelW = cfg.rightPanelW;
+        $('rightPanel').style.width = cfg.rightPanelW + 'px';
+      }
+      if (typeof cfg.previewsBoxH === 'number' && cfg.previewsBoxH >= 150) {
+        state.previewsBoxH = cfg.previewsBoxH;
+        document.querySelector('.previews-box').style.height = cfg.previewsBoxH + 'px';
+      }
+      if (cfg.palPreset && PALETTE_PRESETS[cfg.palPreset]) {
+        $('selPalPreset').value = cfg.palPreset;
+        state.palette = [...PALETTE_PRESETS[cfg.palPreset]];
+      }
+    } catch (e) {}
+  }
+
+  // Horizontal splitter between previews-box and asm-box
+  (() => {
+    const hr = $('previewsResizer');
+    const pbox = document.querySelector('.previews-box');
+    const rp = $('rightPanel');
+    let dragging = false;
+    hr.addEventListener('mousedown', e => {
+      e.preventDefault();
+      dragging = true;
+      hr.classList.add('dragging');
+      document.body.style.cursor = 'row-resize';
+    });
+    window.addEventListener('mousemove', e => {
+      if (!dragging) return;
+      const rect = rp.getBoundingClientRect();
+      const maxH = Math.floor(rect.height * 0.78);
+      const newH = Math.max(150, Math.min(maxH, e.clientY - rect.top));
+      state.previewsBoxH = newH;
+      pbox.style.height = newH + 'px';
+      renderPreviews();
+    });
+    window.addEventListener('mouseup', () => {
+      if (!dragging) return;
+      dragging = false;
+      hr.classList.remove('dragging');
+      document.body.style.cursor = '';
+      saveSettings();
+    });
+  })();
+
+  // Right panel horizontal resizer
+  (() => {
+    const resizer = $('panelResizer');
+    const rp = $('rightPanel');
+    let dragging = false;
+    resizer.addEventListener('mousedown', e => {
+      e.preventDefault();
+      dragging = true;
+      resizer.classList.add('dragging');
+      document.body.style.cursor = 'col-resize';
+    });
+    window.addEventListener('mousemove', e => {
+      if (!dragging) return;
+      const maxW = Math.floor(window.innerWidth * 0.6);
+      const newW = Math.max(260, Math.min(maxW, window.innerWidth - e.clientX));
+      state.rightPanelW = newW;
+      rp.style.width = newW + 'px';
+      resizeMainCanvas();
+      renderMainCanvas();
+      renderPreviews();
+    });
+    window.addEventListener('mouseup', () => {
+      if (!dragging) return;
+      dragging = false;
+      resizer.classList.remove('dragging');
+      document.body.style.cursor = '';
+      saveSettings();
+    });
+  })();
+
+  function zoomTo(targetZoom) {
+    const rect = mainCanvas.getBoundingClientRect();
+    const cx = rect.width / 2, cy = rect.height / 2;
+    const oldZ = state.zoom;
+    const nextZ = Math.max(0.5, Math.min(48, targetZoom));
+    const ratio = nextZ / oldZ;
+    state.zoom = nextZ;
+    state.offsetX = cx - (cx - state.offsetX) * ratio;
+    state.offsetY = cy - (cy - state.offsetY) * ratio;
+    updateHud();
+    renderMainCanvas();
+  }
+
+  $('btnZoom1x').addEventListener('click', () => { zoomTo(1.0); });
+  $('selAspect').addEventListener('change', () => {
+    state.aspect = $('selAspect').value;
+    saveSettings();
+    centerCamera();
+    renderPreviews();
+    setMsg(`Пропорции пикселей: ${state.aspect}.`);
+  });
+  $('selAsmScope').addEventListener('change', () => { saveSettings(); scheduleAutoAsm(); });
+  $('selComp').addEventListener('change', () => { saveSettings(); scheduleAutoAsm(); });
+  $('btnFillSel').addEventListener('click', () => fillSelection(state.curColor));
+  $('btnLoadAsm').addEventListener('click', () => $('fileAsm').click());
+  $('fileAsm').addEventListener('change', e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      $('asmOutput').value = ev.target.result;
+      readAsmFromTextarea();
+    };
+    reader.readAsText(f);
+    e.target.value = '';
+  });
+
+  // --- Main Canvas Mouse & Wheel Events ---
+  mainCanvas.addEventListener('contextmenu', e => e.preventDefault());
+
+  mainCanvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    const rect = mainCanvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+    const oldZ = state.zoom;
+    state.zoom = Math.max(0.5, Math.min(48, oldZ * (e.deltaY < 0 ? ZOOM_FACTOR : 1 / ZOOM_FACTOR)));
+    const ratio = state.zoom / oldZ;
+    state.offsetX = mx - (mx - state.offsetX) * ratio;
+    state.offsetY = my - (my - state.offsetY) * ratio;
+    updateHud();
+    renderMainCanvas();
+  }, { passive: false });
+
+  mainCanvas.addEventListener('mousedown', e => {
+    const rect = mainCanvas.getBoundingClientRect();
+    const sx = e.clientX - rect.left;
+    const sy = e.clientY - rect.top;
+    const [wx, wy] = screenToWork(sx, sy);
+
+    if (e.button === 1) {
+      e.preventDefault();
+      state.isPanning = true;
+      state.lastPanPt = [sx, sy];
+      return;
+    }
+
+    if (e.button !== 0 && e.button !== 2) return;
+
+    if (state.tool === 'pencil') {
+      saveUndo();
+      state.isDrawing = true;
+      state.drawButton = e.button;
+      state.lastDrawPt = [wx, wy];
+      drawBrush(wx, wy, e.button === 2 ? state.bgColor : state.curColor);
+      renderMainCanvas();
+      schedulePreviews(600);
+      scheduleAutoAsm();
+    } else if (state.tool === 'eyedropper') {
+      const idx = getPixelIdx(wx, wy, true);
+      if (isPaletteSlotAllowed(idx)) {
+        if (e.button === 2) state.bgColor = idx;
+        else state.curColor = idx;
+        renderPalette();
+        setMsg(`Пипетка: ячейка ${idx} (${hex8080(state.palette[idx])}).`);
+      } else {
+        setMsg(`Ячейка ${idx} заблокирована активными слоями.`, 'warn');
+      }
+    } else if (state.tool === 'fill') {
+      saveUndo();
+      const changed = floodFill(wx, wy, e.button === 2 ? state.bgColor : state.curColor);
+      if (changed) {
+        renderMainCanvas();
+        renderPreviews();
+        scheduleAutoAsm();
+      } else {
+        state.undoStack.pop();
+        updateUndoButtons();
+      }
+    } else if (state.tool === 'selRect' || state.tool === 'selOval') {
+      if (state.sel && state.sel.floating) commitFloatingSelection(true);
+      state.isSelecting = true;
+      state.selStartPt = [wx, wy];
+      state.sel = buildSelection(state.tool === 'selRect' ? 'rect' : 'oval', wx, wy, wx, wy);
+      updateSelButtons();
+      renderMainCanvas();
+    } else if (state.tool === 'move') {
+      if (state.sel && pointInSelection(wx, wy)) {
+        liftSelectionIfNeeded();
+        state.isMovingSel = true;
+        state.moveLastPt = [wx, wy];
+        renderMainCanvas();
+      } else if (state.sel && state.sel.floating) {
+        commitFloatingSelection(true);
+      }
+    }
+  });
+
+  window.addEventListener('mousemove', e => {
+    const rect = mainCanvas.getBoundingClientRect();
+    const sx = e.clientX - rect.left;
+    const sy = e.clientY - rect.top;
+    const [wx, wy] = screenToWork(sx, sy);
+
+    if (sx >= 0 && sy >= 0 && sx <= rect.width && sy <= rect.height) {
+      state.hoverPt = [wx, wy];
+      state.showCenterCursor = false;
+      updateHud();
+    }
+
+    if (state.isPanning) {
+      state.offsetX += sx - state.lastPanPt[0];
+      state.offsetY += sy - state.lastPanPt[1];
+      state.lastPanPt = [sx, sy];
+      renderMainCanvas();
+      return;
+    }
+
+    if (state.isDrawing) {
+      const c = state.drawButton === 2 ? state.bgColor : state.curColor;
+      drawLine(state.lastDrawPt[0], state.lastDrawPt[1], wx, wy, c);
+      state.lastDrawPt = [wx, wy];
+      renderMainCanvas();
+      schedulePreviews(600);
+      scheduleAutoAsm();
+      return;
+    }
+
+    if (state.isSelecting) {
+      state.sel = buildSelection(
+        state.tool === 'selRect' ? 'rect' : 'oval',
+        state.selStartPt[0], state.selStartPt[1], wx, wy
+      );
+      renderMainCanvas();
+      return;
+    }
+
+    if (state.isMovingSel && state.sel) {
+      const dx = wx - state.moveLastPt[0];
+      const dy = wy - state.moveLastPt[1];
+      if (dx !== 0 || dy !== 0) {
+        state.sel.x += dx;
+        state.sel.y += dy;
+        state.moveLastPt = [wx, wy];
+        renderMainCanvas();
+      }
+      return;
+    }
+
+    if (state.tool === 'pencil' && sx >= 0 && sy >= 0 && sx <= rect.width && sy <= rect.height) {
+      renderMainCanvas();
+    }
+  });
+
+  window.addEventListener('mouseup', () => {
+    state.isPanning = false;
+    state.isDrawing = false;
+    state.isSelecting = false;
+    state.isMovingSel = false;
+  });
+
+  // --- Keyboard Shortcuts ---
+  window.addEventListener('keydown', e => {
+    const tag = (e.target && e.target.tagName) || '';
+    if (tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'SELECT') return;
+
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+      e.preventDefault();
+      if (e.shiftKey) doRedo(); else doUndo();
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+      e.preventDefault();
+      doRedo();
+      return;
+    }
+    if (e.key === 'Escape' || e.key === 'Enter') {
+      if (state.sel) {
+        commitFloatingSelection(true);
+        setMsg('Выделение применено на холст.');
+      }
+      return;
+    }
+    if (e.key === 'Delete' || e.key === 'Backspace') {
+      if (state.sel) {
+        e.preventDefault();
+        deleteSelection();
+      }
+      return;
+    }
+    if (e.altKey && ['1', '2', '3', '4'].includes(e.key)) {
+      e.preventDefault();
+      const map = { '1': 3, '2': 2, '3': 1, '4': 0 }; // E000, C000, A000, 8000
+      const p = map[e.key];
+      const btn = document.querySelector(`.plane-btn[data-plane="${p}"]`);
+      if (btn) btn.click();
+      return;
+    }
+    if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+      e.preventDefault();
+      const dir = e.key === 'ArrowUp' ? -1 : 1;
+      for (let i = 1; i <= 16; i++) {
+        const cand = (state.curColor + dir * i + 16) % 16;
+        if (isPaletteSlotAllowed(cand)) {
+          state.curColor = cand;
+          renderPalette();
+          break;
+        }
+      }
+      return;
+    }
+
+    const stepX = state.zoom * pixelAspectX();
+    const stepY = state.zoom;
+    const k = e.key.toLowerCase();
+    let moved = false;
+    if (k === 'w' || e.key === 'ArrowUp') { state.offsetY += stepY; moved = true; }
+    else if (k === 's' || e.key === 'ArrowDown') { state.offsetY -= stepY; moved = true; }
+    else if (k === 'a' || e.key === 'ArrowLeft') { state.offsetX += stepX; moved = true; }
+    else if (k === 'd' || e.key === 'ArrowRight') { state.offsetX -= stepX; moved = true; }
+    if (moved) {
+      e.preventDefault();
+      state.showCenterCursor = true;
+      if (state.spaceDown) {
+        const rect = mainCanvas.getBoundingClientRect();
+        const [cx, cy] = screenToWork(rect.width / 2, rect.height / 2);
+        if (state.lastSpacePt) drawLine(state.lastSpacePt[0], state.lastSpacePt[1], cx, cy, state.curColor);
+        else drawBrush(cx, cy, state.curColor);
+        state.lastSpacePt = [cx, cy];
+        schedulePreviews(400);
+        scheduleAutoAsm();
+      }
+      renderMainCanvas();
+    }
+    else if (k === '+' || k === '=' || k === '-') {
+      const rect = mainCanvas.getBoundingClientRect();
+      const cx = rect.width / 2, cy = rect.height / 2;
+      const oldZ = state.zoom;
+      const nextZ = k === '-'
+        ? Math.max(0.5, oldZ / ZOOM_FACTOR)
+        : Math.min(48, oldZ * ZOOM_FACTOR);
+      const ratio = nextZ / oldZ;
+      state.zoom = nextZ;
+      state.offsetX = cx - (cx - state.offsetX) * ratio;
+      state.offsetY = cy - (cy - state.offsetY) * ratio;
+      state.showCenterCursor = true;
+      updateHud();
+      renderMainCanvas();
+    }
+    else if (k === '1') { zoomTo(1.0); }
+    else if (k === 'c') { centerCamera(); }
+    else if (k === 'x') {
+      const tmp = state.curColor; state.curColor = state.bgColor; state.bgColor = tmp;
+      renderPalette(); setMsg('Цвета ЛКМ и ПКМ поменяны местами.');
+    }
+    else if (k === '[') {
+      const sizes = [1, 2, 3, 4, 6, 8];
+      const idx = Math.max(0, sizes.indexOf(state.brushSize) - 1);
+      state.brushSize = sizes[idx]; $('selBrush').value = String(sizes[idx]);
+      renderMainCanvas();
+    }
+    else if (k === ']') {
+      const sizes = [1, 2, 3, 4, 6, 8];
+      const curIdx = sizes.indexOf(state.brushSize);
+      const idx = Math.min(sizes.length - 1, (curIdx < 0 ? 0 : curIdx) + 1);
+      state.brushSize = sizes[idx]; $('selBrush').value = String(sizes[idx]);
+      renderMainCanvas();
+    }
+    else if (k === ' ') {
+      e.preventDefault();
+      state.showCenterCursor = true;
+      const rect = mainCanvas.getBoundingClientRect();
+      const [cx, cy] = screenToWork(rect.width / 2, rect.height / 2);
+      if (!state.spaceDown) {
+        saveUndo();
+        state.spaceDown = true;
+        state.lastSpacePt = [cx, cy];
+        drawBrush(cx, cy, state.curColor);
+      } else if (state.lastSpacePt) {
+        drawLine(state.lastSpacePt[0], state.lastSpacePt[1], cx, cy, state.curColor);
+        state.lastSpacePt = [cx, cy];
+      }
+      renderMainCanvas();
+      schedulePreviews(400);
+      scheduleAutoAsm();
+    } else if (k === 'b') document.querySelector('[data-tool="pencil"]').click();
+    else if (k === 'g') document.querySelector('[data-tool="fill"]').click();
+    else if (k === 'i') document.querySelector('[data-tool="eyedropper"]').click();
+    else if (k === 'r') document.querySelector('[data-tool="selRect"]').click();
+    else if (k === 'o') document.querySelector('[data-tool="selOval"]').click();
+    else if (k === 'v') document.querySelector('[data-tool="move"]').click();
+  });
+
+  window.addEventListener('keyup', e => {
+    if (e.key === ' ') {
+      state.spaceDown = false;
+      state.lastSpacePt = null;
+    }
+  });
+
+  window.addEventListener('resize', () => {
+    resizeMainCanvas();
+    renderMainCanvas();
+  });
+
+  // --- Boot ---
+  loadSettings();
+  recalcDimensions(true);
+  resizeMainCanvas();
+  centerCamera();
+  updateUndoButtons();
+  renderAll();
+  generateAsm();
+  // Re-center after layout finishes (important for initial load / iframes)
+  requestAnimationFrame(() => { resizeMainCanvas(); centerCamera(); });
+  window.addEventListener('load', () => { resizeMainCanvas(); centerCamera(); });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Вектор-06Ц — базовый справочник программиста</title>
+<style>
+:root{--bg:#161616;--card:#202020;--line:#383838;--text:#e4e4e4;--muted:#9b9b9b;--acc:#ff9e4f;--warn:#e8c468;--code:#0f0f0f;--block:#5c3d24;--head:#2a2a2a;--frame:#3d3d3d;--ctext:#ead9c8;--p8:#c678dd;--p4:#61afef;--p2:#98c379;--p1:#e06c75}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 system-ui,"Segoe UI",Roboto,Ubuntu,sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:24px 16px 80px}
+h1{font-size:28px;line-height:1.25;margin:8px 0}h2{font-size:22px;margin:52px 0 8px;color:var(--acc)}h3{font-size:17px;margin:28px 0 6px}
+a{color:var(--acc)}.muted{color:var(--muted);font-size:14px}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}nav a{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:4px 10px;text-decoration:none;font-size:14px}
+.lead{border-left:3px solid var(--acc);padding:2px 14px;margin:8px 0 16px;font-size:17px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin:14px 0}
+.note{background:#e5a93c18;border-left:3px solid var(--warn);padding:10px 14px;margin:14px 0;border-radius:0 6px 6px 0}
+code{font-family:Consolas,"Fira Code",monospace;background:var(--code);color:var(--ctext);padding:1px 5px;border-radius:4px;font-size:.9em}
+pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:14px;overflow-x:auto;font-size:13px;line-height:1.5}pre code{padding:0;background:none}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;margin:12px 0;font-size:14px}th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}th{background:var(--head)}
+details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:12px 0}summary{cursor:pointer;font-weight:600}
+button,input,select{font:inherit;color:var(--text);background:var(--code);border:1px solid var(--line);border-radius:6px;padding:4px 10px}
+button{cursor:pointer}button[aria-pressed=true]{outline:2px solid var(--acc)}input[type=number]{width:84px}input[type=range]{padding:0;width:100%}
+.row{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.strip{display:flex;border-radius:8px;overflow:hidden;font-size:13px;text-align:center}
+.strip div{padding:10px 2px;min-width:0}
+.pstrip{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin:12px 0}.pstrip button{height:46px;padding:0;font-size:12px;border:2px solid var(--line)}.pstrip button span{background:#000c;color:#fff;padding:0 4px;border-radius:3px}.pstrip button.used{border-color:#fff;border-style:dashed}.pstrip button.on{border:4px solid #fff;outline:2px solid var(--warn)}
+.hint{display:flex;align-items:center;gap:8px;color:var(--warn);font-size:14px;margin:18px 0 -8px}.hint svg{transform:none}.ray{animation:ray .5s steps(1) infinite}@keyframes ray{50%{opacity:0}}@media (prefers-reduced-motion:reduce){.ray{animation:none}}
+.hint path:last-of-type{transform-origin:35px 16px;transform:rotate(45deg)}
+.code{position:relative}.code pre{padding-top:44px}.copy{position:absolute;top:8px;right:8px;font-size:13px}
+.ed{display:grid;grid-template-columns:repeat(8,30px);gap:2px}.ed span{text-align:center;font-size:12px;color:var(--muted)}.ed button{height:30px;padding:0;border-radius:3px}.ed button[aria-pressed=true]{background:#e2e2e4;outline:0}
+.map{display:grid;gap:2px}.map div{padding:8px 12px;border-radius:4px;background:var(--head);display:flex;justify-content:space-between;gap:10px}
+.pix{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;max-width:420px}.pix button{aspect-ratio:1;padding:0}
+.big{width:64px;height:64px;border-radius:10px;border:1px solid #667}
+.sw{display:inline-block;width:15px;height:15px;border:1px solid #667;border-radius:3px;vertical-align:-2px;margin-right:6px}
+.kb{width:auto;min-width:100%}.kb td{text-align:center;padding:0}.kb button{width:100%;border:0;border-radius:0;white-space:nowrap}
+</style></head><body><div class="wrap">
+
+<h1>Вектор-06Ц: базовый справочник программиста</h1>
+<p class="muted">Особенности машины для тех, кто знаком с основами ассемблера 8080 (КР580ВМ80А). Здесь разобрана базовая комплектация; квазидиск и звуковая микросхема AY-3-8910 в этом документе не рассматриваются. Сначала читайте по порядку, потом пользуйтесь разделом «Шпаргалка».</p>
+<nav><a href="#s1">1. Машина</a><a href="#s2">2. Кадр</a><a href="#s3">3. Экран</a><a href="#s4">4. Цвет</a><a href="#s5">5. 512×256</a><a href="#s6">6. Клавиатура</a><a href="#s7">7. Звук</a><a href="#s8">8. Первая программа</a><a href="#ref">Шпаргалка</a></nav>
+
+<h2 id="s1">1. Что это за машина</h2>
+<div class="lead">Один процессор, 64 КБ памяти и экран, который читается прямо из этой памяти. Чтобы нарисовать точку, нужно записать бит в нужный байт.</div>
+<div class="map">
+<div style="background:var(--block)"><code>8000–FFFF</code><span><b>экран</b>, 32 КБ (4 слоя по 8 КБ)</span></div>
+<div><code>0100–7FFF</code><span>ваша программа, данные и стек</span></div>
+<div><code>0038</code><span>сюда процессор прыгает 50 раз в секунду (прерывание)</span></div>
+<div><code>0000</code><span>сюда — после сброса <code>БЛК+СБР</code></span></div>
+</div>
+<ul>
+<li>Частота 3 МГц. Программа в файле <code>.rom</code> загружается и стартует с адреса <code>0100h</code>.</li>
+<li>Периферия управляется командами <code>OUT порт</code> (записать) и <code>IN порт</code> (прочитать).</li>
+<li>Если подключён квазидиск, в начале выключите его: <code>XRA A</code> / <code>OUT 10h</code>.</li>
+<li>Стек растёт вниз. <code>LXI SP,8000h</code> безопасен: первый байт попадёт в <code>7FFFh</code>.</li>
+</ul>
+
+<h2 id="s2">2. Кадр: когда что делать</h2>
+<div class="lead">Луч рисует экран 50 раз в секунду. В начале каждого кадра приходит прерывание. Палитру и бордюр меняйте сразу, пока луч не дошёл до картинки.</div>
+<div class="strip" role="img" aria-label="Кадр: 22 строки гашения, 18 строк верхнего бордюра, 256 строк картинки, 16 строк нижнего бордюра">
+<div style="flex:0 0 19%;background:var(--block)">за экраном<br>22</div><div style="flex:0 0 18%;background:var(--frame)">бордюр<br>18</div><div style="flex:1;background:var(--head)">картинка<br>256 строк</div><div style="flex:0 0 18%;background:var(--frame)">бордюр<br>16</div></div>
+<p class="muted">▲ слева — прерывание <code>RST 7</code>. Цифры — строки развёртки, всего 312 (ширина блоков не в масштабе). 22 строки не видны: луч в это время возвращается наверх (гашение). Бордюр сверху и снизу неодинаковый: 18 и 16 строк (по модели эмулятора vector06js; на телевизоре края могут частично уходить за кадр).</p>
+<div class="scroll"><table><tr><th>Участок</th><th>Тактов</th><th>Что делать</th></tr>
+<tr><td>Гашение: 22 строки за экраном</td><td>≈ 4 200</td><td>клавиатура, палитра, бордюр</td></tr>
+<tr><td>Верхний бордюр</td><td>≈ 3 500</td><td>запас. К началу картинки в <code>03h</code> должно стоять значение прокрутки, а не группа клавиш</td></tr>
+<tr><td>Картинка и нижний бордюр</td><td>≈ 52 200</td><td>логика игры и рисование. Палитру не трогать</td></tr>
+<tr><td><b>Весь кадр</b></td><td><b>59 904</b></td><td>312 строк по 192 такта</td></tr></table></div>
+<details><summary>Почему команды выполняются дольше, чем в книгах по 8080</summary>
+<p>Видеосхема притормаживает процессор: каждый машинный цикл растягивается до 4 тактов. Поэтому длительности отличаются от паспортных:</p>
+<table><tr><th>В книге</th><th>На Векторе</th><th>Пример</th></tr><tr><td>4</td><td>4</td><td><code>ADD B</code></td></tr><tr><td>5, 7</td><td>8</td><td><code>MOV A,B</code>, <code>MOV A,M</code></td></tr><tr><td>10</td><td>12</td><td><code>JMP</code>, <code>OUT</code></td></tr><tr><td>11, 13</td><td>16</td><td><code>PUSH</code>, <code>STA</code></td></tr></table></details>
+
+<h2 id="s3">3. Экран 256×256: где лежит точка</h2>
+<div class="lead">Экран — это 32 вертикальные полосы шириной по 8 точек. Байты в полосе идут <b>снизу вверх</b>, полосы — слева направо. Точка (0,0) — левый нижний угол.</div>
+<p>На практике по одной точке рисуют редко: картинки выводят <b>блоками (спрайтами)</b>, сразу целыми байтами. Одна запись байта — это 8 точек подряд. Блок 8×8 — это 8 байт в одной полосе:</p>
+<div class="hint"><svg viewBox="0 0 48 32" width="48" height="32" aria-hidden="true"><path class="ray" d="M10 1v5M1 10h5M3 3l4 4M17 3l-3 4" stroke="#e5a93c" stroke-width="2" fill="none"/><path d="M10 10l0 17 4-4 3 7 4-2-3-6h6z" fill="#fff" stroke="#000"/><path d="M27 16h17m-6-6 6 6-6 6" stroke="#e5a93c" stroke-width="3" fill="none"/></svg><span>здесь можно щёлкать</span></div>
+<div class="box">
+<div class="row" style="align-items:flex-start">
+<div><div class="muted">нарисуйте блок 8×8</div><div class="ed" id="ed"></div></div>
+<div><div class="muted">щелчок переносит блок</div><canvas id="scr" width="256" height="256" style="width:256px;max-width:100%;background:#000;border:1px solid var(--acc);cursor:crosshair" aria-label="Схема экрана"></canvas></div></div>
+<div class="row" style="margin:10px 0"><label>Полоса 0–31 <input id="x" type="number" min="0" max="31" value="16"></label><label>Y нижней строки <input id="y" type="number" min="0" max="248" value="124"></label><label>Слой <select id="ly"><option value="224">E000</option><option value="192">C000</option><option value="160">A000</option><option value="128">8000</option></select></label></div>
+<div class="scroll" id="calc"></div></div>
+<p>Адрес байта: <code>начало слоя + полоса × 256 + Y</code>, где полоса = X / 8. Старший байт адреса отвечает за X, младший равен Y. <b>Бит 7 — левая точка</b> в байте. Следующая строка выше — <code>INR L</code>, соседняя полоса справа — <code>INR H</code>.</p>
+<p>Если X не кратен 8, блок захватывает две соседние полосы, и его байты приходится сдвигать.</p>
+<h3>Код: вывести блок 8×8</h3>
+<pre><code>; HL = адрес нижнего байта блока, DE = 8 байт картинки (снизу вверх)
+Draw8x8:
+    mvi  b, 8
+DrawRow:
+    ldax d
+    mov  m, a       ; 8 точек за раз
+    inx  d
+    inr  l          ; строкой выше
+    dcr  b
+    jnz  DrawRow
+    ret</code></pre>
+<h3>Аппаратная прокрутка</h3>
+<p>Порт <code>03h</code> задаёт, какая строка памяти показывается <b>самой верхней</b>. <code>FFh</code> — обычное положение. Уменьшите значение на 1, и вся картинка поднимется на строку, а верхняя строка появится снизу. Память при этом не копируется, все слои сдвигаются вместе. Писать в порт можно в любой момент: видеосхема берёт значение раз в кадр, перед выводом картинки. Но в программе с прерыванием удобнее менять переменную, а в порт её пишет обработчик: он всё равно записывает <code>03h</code> каждый кадр после опроса клавиатуры.</p>
+
+<h2 id="s4">4. Цвет: четыре слоя и палитра</h2>
+<div class="lead">У каждой точки есть по одному биту в четырёх слоях. Вместе они дают номер 0–15. Палитра говорит, какого цвета этот номер.</div>
+<p>Палитра — это 16 ячеек с номерами 0–15. В каждую можно положить <b>любой из 256 цветов</b>. То есть всего цветов 256, а на экране одновременно не больше 16.</p>
+<div class="hint"><svg viewBox="0 0 48 32" width="48" height="32" aria-hidden="true"><path class="ray" d="M10 1v5M1 10h5M3 3l4 4M17 3l-3 4" stroke="#e5a93c" stroke-width="2" fill="none"/><path d="M10 10l0 17 4-4 3 7 4-2-3-6h6z" fill="#fff" stroke="#000"/><path d="M27 16h17m-6-6 6 6-6 6" stroke="#e5a93c" stroke-width="3" fill="none"/></svg><span>здесь можно щёлкать</span></div>
+<div class="box"><p style="margin-top:0">Включайте слои или щёлкайте по ячейкам. Ползунки меняют цвет выбранной ячейки.</p><div class="row" id="planes"></div><div class="pstrip" id="ps"></div><div class="row"><div class="big" id="pc"></div><div id="pt"></div></div>
+<label>Красный 0–7 <input type="range" id="r" max="7"></label>
+<label>Зелёный 0–7 <input type="range" id="g" max="7"></label>
+<label>Синий 0–3 <input type="range" id="b" max="3"></label></div>
+<h3>Не обязательно отдавать экрану все 32 КБ</h3>
+<p>Можно показывать только часть слоёв: один слой — 2 цвета и 8 КБ, два — 4 цвета и 16 КБ, три — 8 цветов и 24 КБ. Остальная память свободна для программы и данных.</p>
+<p>Отдельного переключателя для этого нет, всё делается палитрой. Ячейки, номера которых отличаются только битами «лишних» слоёв, заполняют одним цветом. Например, для одного слоя <code>E000</code>: все чётные ячейки — цвет фона, все нечётные — цвет рисунка. Тогда содержимое остальных слоёв на картинке не видно.</p>
+<h3>Байт цвета <code>BBGGGRRR</code></h3>
+<p>Каждый из 256 цветов — это один байт: 2 бита синего, 3 зелёного, 3 красного.</p>
+<p>Удобна восьмеричная запись (<code>q</code>): три цифры читаются как синий, зелёный, красный. <code>134q</code> = <code>5Ch</code>. Цвета на странице приблизительные.</p>
+<div class="note"><b>Как записать палитру.</b> <code>OUT 02h</code> выбирает номер (он же цвет бордюра), <code>OUT 0Ch</code> записывает байт цвета. Запись попадает в тот номер, который <i>сейчас выводит луч</i>. Вне картинки это номер бордюра, поэтому палитру пишут только там. На некоторых Векторах палитра записывается ненадёжно, поэтому <code>OUT 0Ch</code> повторяют несколько раз подряд (в примере — 5, как в «Секретах Вектора» Лебедева).</div>
+
+<h2 id="s5">5. Режим 512×256</h2>
+<div class="lead">Одна обычная точка разрезается пополам: получаются две узкие, левая и правая. У каждой половинки свои два слоя.</div>
+<p><b>Ячейки</b> — это те самые 16 мест палитры из раздела 4. Два слоя дают четыре комбинации битов, значит половинка может выбрать одну из четырёх ячеек:</p>
+<ul><li>левая половинка (слои <code>C000</code>, <code>E000</code>) — ячейки <b>0, 1, 2, 3</b>;</li>
+<li>правая половинка (слои <code>8000</code>, <code>A000</code>) — ячейки <b>0, 4, 8, 12</b>.</li></ul>
+<p>Почему такие номера: ячейка выбирается по тем же весам слоёв, что и в разделе 4 (+8, +4, +2, +1). Слева складываются только +2 и +1, справа только +8 и +4.</p>
+<div class="hint"><svg viewBox="0 0 48 32" width="48" height="32" aria-hidden="true"><path class="ray" d="M10 1v5M1 10h5M3 3l4 4M17 3l-3 4" stroke="#e5a93c" stroke-width="2" fill="none"/><path d="M10 10l0 17 4-4 3 7 4-2-3-6h6z" fill="#fff" stroke="#000"/><path d="M27 16h17m-6-6 6 6-6 6" stroke="#e5a93c" stroke-width="3" fill="none"/></svg><span>здесь можно щёлкать</span></div>
+<div class="box">
+<p style="margin-top:0">Включайте слои у половинок. Щёлкните по подсвеченной ячейке, чтобы сменить в ней цвет.</p>
+<div class="row"><div><div class="muted">левая</div><div class="row" id="hl"></div></div><div><div class="muted">правая</div><div class="row" id="hr"></div></div></div>
+<div class="pstrip" id="ps5"></div>
+<div class="row" style="align-items:flex-end"><div><div class="muted">одна точка крупно</div><div style="display:flex;border:1px solid #667;width:max-content"><div id="dl" style="width:40px;height:80px"></div><div id="dr" style="width:40px;height:80px"></div></div></div>
+<div><div class="muted">заливка из таких точек вблизи</div><div id="fill" style="width:160px;height:80px;border:1px solid #667"></div></div></div>
+<div id="t5" style="margin:10px 0"></div>
+<div class="row"><button id="diff">все 7 цветов разные</button><button id="same">одинаковые пары</button></div></div>
+<h3>А если все цвета разные?</h3>
+<p>Так можно. Но ячейки 1, 2, 3 видны <b>только в левых</b> половинках, а 4, 8, 12 — <b>только в правых</b>. Получается не 7 цветов в любом месте экрана, а по 4 цвета в каждом столбце: общий цвет 0 и три «своих». Сплошная заливка с разными цветами слева и справа выглядит как тонкие вертикальные полоски, а на телевизоре они могут смешиваться в новый оттенок.</p>
+<p>Если нужна обычная картинка в 4 цвета, где цвет не зависит от столбца, положите в пары <b>1 и 4, 2 и 8, 3 и 12</b> одинаковые цвета. Пример (чёрный, красный, зелёный, белый):</p>
+<pre><code>;            0    1    2    3    4    5    6    7
+palette: db 00h, 07h, 38h, 0FFh, 07h, 00h, 00h, 00h
+;            8    9   10   11   12   13   14   15
+         db 38h, 00h, 00h, 00h, 0FFh, 00h, 00h, 00h</code></pre>
+<p>Остальные ячейки в картинке не участвуют, но их можно выбрать цветом бордюра.</p>
+<p>Включение: бит 4 порта <code>02h</code>. Каждый раз, когда пишете в <code>02h</code>, добавляйте его: <code>ORI 10h</code>.</p>
+
+<h2 id="s6">6. Клавиатура</h2>
+<div class="lead">Клавиши стоят таблицей 8×8. Выбираете группу (порт <code>03h</code>), читаете 8 клавиш (порт <code>02h</code>). <b>Нажатая клавиша даёт 0.</b></div>
+<div class="hint"><svg viewBox="0 0 48 32" width="48" height="32" aria-hidden="true"><path class="ray" d="M10 1v5M1 10h5M3 3l4 4M17 3l-3 4" stroke="#e5a93c" stroke-width="2" fill="none"/><path d="M10 10l0 17 4-4 3 7 4-2-3-6h6z" fill="#fff" stroke="#000"/><path d="M27 16h17m-6-6 6 6-6 6" stroke="#e5a93c" stroke-width="3" fill="none"/></svg><span>здесь можно щёлкать</span></div>
+<div class="scroll"><table class="kb" id="kb"></table></div>
+<div class="box" id="kt">Щёлкните по клавише — увидите, как её проверить.</div>
+<p><code>СС</code> (Shift), <code>УС</code> (Ctrl) и <code>РУС/ЛАТ</code> в матрицу не входят. Их можно читать <b>в любой момент</b>: <code>IN 01h</code>, биты <code>20h</code>, <code>40h</code>, <code>80h</code>, 0 = нажата.</p>
+<div class="note"><b>Основную матрицу опрашивайте только в прерывании.</b> Порт <code>03h</code>, которым выбирают группу клавиш, — это и есть порт прокрутки. Если в момент, когда видеосхема берёт прокрутку, там стоит группа клавиш, картинка прыгнет не на своё место.<br>Порядок такой: <code>8Ah → порт 00h</code>, опрос, <code>88h → 00h</code>, затем палитра, бордюр и прокрутка. Смена режима обнуляет порты <code>01h–03h</code>, поэтому их надо записать заново.</div>
+
+<h2 id="s7">7. Звук</h2>
+<div class="lead">Таймер КР580ВИ53 даёт 3 независимых канала «пищалки». Высота задаётся делителем: <code>делитель = 1 500 000 / частота</code>.</div>
+<p>Порядок работы с каналом:</p>
+<ul>
+<li><b>Включить:</b> команда в порт <code>08h</code> — <code>36h</code> (канал 0), <code>76h</code> (канал 1) или <code>B6h</code> (канал 2). После неё канал <b>молчит</b>, пока не записан делитель.</li>
+<li><b>Нота:</b> делитель в порт канала, сначала младший байт, потом старший.</li>
+<li><b>Смена ноты:</b> просто записать новый делитель.</li>
+<li><b>Пауза:</b> снова дать ту же команду включения и не писать делитель до следующей ноты.</li>
+</ul>
+<div class="hint"><svg viewBox="0 0 48 32" width="48" height="32" aria-hidden="true"><path class="ray" d="M10 1v5M1 10h5M3 3l4 4M17 3l-3 4" stroke="#e5a93c" stroke-width="2" fill="none"/><path d="M10 10l0 17 4-4 3 7 4-2-3-6h6z" fill="#fff" stroke="#000"/><path d="M27 16h17m-6-6 6 6-6 6" stroke="#e5a93c" stroke-width="3" fill="none"/></svg><span>здесь можно щёлкать</span></div>
+<div class="box"><div class="row"><label>Канал <select id="ch"><option>0</option><option>1</option><option>2</option></select></label><label>Частота, Гц <input type="number" id="hz" value="440" min="23" max="20000"></label></div><pre><code id="snd"></code></pre></div>
+<details><summary>Таблица делителей для нот (ля 1-й октавы = 440 Гц)</summary><div class="scroll"><table id="notes"></table></div></details>
+
+<h2 id="s8">8. Первая программа целиком</h2>
+<div class="lead">Очищает экран, рисует жёлтую рожицу в центре и двигает её стрелками.</div>
+<pre><code id="prog">;  Программа грузится с адреса 0100h
+        org  0100h
+
+; ---------- ПОДГОТОВКА ----------
+start:  di                  ; пока всё не настроено, прерывания не нужны
+        xra  a              ; A = 0
+        out  10h            ; отключить квазидиск, чтобы не мешал
+        lxi  sp, 8000h      ; стек растёт вниз, прямо под экраном
+
+        ; По адресам 0000h и 0038h пишем команды перехода JMP
+        mvi  a, 0C3h        ; 0C3h — это код команды JMP
+        sta  0000h          ; 0000h: сюда попадают по кнопкам БЛК+СБР
+        sta  0038h          ; 0038h: сюда попадают по прерыванию каждый кадр
+        lxi  h, start
+        shld 0001h          ; БЛК+СБР -> JMP start (перезапуск программы)
+        lxi  h, irq
+        shld 0039h          ; прерывание -> JMP irq
+
+        ; Тишина во всех трёх каналах: команда включения
+        ; без делителя, канал молчит
+        mvi  a, 36h         ; канал 0
+        out  08h
+        mvi  a, 76h         ; канал 1
+        out  08h
+        mvi  a, 0B6h        ; канал 2
+        out  08h
+
+        ; Очистить весь экран: нули во все байты 8000h..FFFFh
+        lxi  h, 8000h
+clear:  mvi  m, 0
+        inx  h
+        mov  a, h           ; после 0FFFFh адрес станет 0000h,
+        ora  a              ; и старший байт будет нулём
+        jnz  clear
+
+        lxi  d, face        ; DE = картинка рожицы
+        call draw           ; нарисовать её
+
+; ---------- ОСНОВНОЙ ЦИКЛ ----------
+main:   ei                  ; разрешить прерывание
+        hlt                 ; ждать начала кадра (сначала выполнится irq)
+
+        lda  tick           ; счётчик кадров по кругу: 0,1,2,3
+        inr  a
+        ani  3
+        sta  tick
+        jnz  main           ; двигаемся только раз в 4 кадра
+
+        lda  keys           ; первая группа клавиш (FEh), 1 = нажата
+        ani  0F0h           ; оставить только 4 стрелки
+        jz   main           ; ничего не нажато
+        mov  c, a           ; запомнить стрелки в C
+
+        lxi  d, blank       ; стереть рожицу на старом месте
+        call draw
+        lhld pos            ; HL = адрес рожицы: H — полоса, L — строка
+
+        mov  a, c
+        ani  10h            ; стрелка влево?
+        jz   noLeft
+        dcr  h              ; на полосу (8 точек) левее
+noLeft: mov  a, c
+        ani  40h            ; стрелка вправо?
+        jz   noRight
+        inr  h              ; на полосу правее
+noRight:
+        mov  a, c
+        ani  20h            ; стрелка вверх?
+        jz   noUp
+        mov  a, l
+        adi  8              ; на 8 строк выше
+        mov  l, a
+noUp:   mov  a, c
+        ani  80h            ; стрелка вниз?
+        jz   noDown
+        mov  a, l
+        sui  8              ; на 8 строк ниже
+        mov  l, a
+noDown: mov  a, h           ; не выйти за пределы слоя E000:
+        ani  1Fh            ; номер полосы 0..31
+        ori  0E0h           ; плюс начало слоя
+        mov  h, a
+
+        shld pos            ; сохранить новое место
+        lxi  d, face
+        call draw           ; и нарисовать там
+        jmp  main
+
+; ---------- ВЫВОД БЛОКА 8x8 ----------
+; DE = 8 байт картинки (снизу вверх), место берётся из pos
+draw:   lhld pos
+        mvi  b, 8           ; 8 строк
+row:    ldax d              ; взять байт картинки
+        mov  m, a           ; положить на экран (сразу 8 точек)
+        inx  d
+        inr  l              ; строкой выше
+        dcr  b
+        jnz  row
+        ret
+
+; ---------- ПРЕРЫВАНИЕ: 50 раз в секунду ----------
+irq:    push psw            ; сохранить регистры основной программы
+        push b
+        push d
+        push h
+
+        ; 1. Опрос клавиатуры
+        mvi  a, 8Ah         ; режим ВВ55: порт 02h на чтение
+        out  00h
+        lxi  h, keys        ; куда складывать результат
+        mvi  b, 8           ; 8 групп клавиш
+        mvi  a, 0FEh        ; первая группа: ноль в бите 0
+scan:   out  03h            ; выбрать группу
+        mov  d, a           ; запомнить её номер
+        in   02h            ; прочитать 8 клавиш (0 = нажата)
+        cma                 ; перевернуть: теперь 1 = нажата
+        mov  m, a
+        inx  h
+        mov  a, d
+        rlc                 ; сдвинуть ноль: следующая группа
+        dcr  b
+        jnz  scan
+        in   01h            ; СС, УС, РУС/ЛАТ
+        cma
+        ani  0E0h
+        sta  mods
+
+        ; 2. Вернуть обычный режим (порты 01h..03h при этом обнулятся)
+        mvi  a, 88h
+        out  00h
+
+        ; 3. Палитра: 16 ячеек
+        lda  mode512        ; 0 — режим 256, не 0 — режим 512
+        ora  a
+        jz   mode256
+        mvi  a, 10h         ; режим 512 включает бит 4 порта 02h
+mode256:
+        mov  d, a           ; D = 00h или 10h, до конца irq не меняется
+        lxi  h, palette
+        mvi  b, 0           ; номер ячейки
+pal:    mov  a, b
+        ora  d
+        out  02h            ; выбрать ячейку
+        mov  a, m           ; взять её цвет
+        out  0Ch            ; и записать несколько раз подряд:
+        out  0Ch            ; на некоторых Векторах с первого раза
+        out  0Ch            ; записывается не всегда
+        out  0Ch
+        out  0Ch
+        inx  h
+        inr  b
+        mov  a, b
+        cpi  16
+        jc   pal
+
+        ; 4. Бордюр и прокрутка
+        lda  border
+        ora  d              ; не забыть бит режима 512
+        out  02h
+        lda  scroll
+        out  03h            ; 0FFh — обычное положение
+
+        pop  h              ; вернуть регистры
+        pop  d
+        pop  b
+        pop  psw
+        ei
+        ret
+
+; ---------- ДАННЫЕ ----------
+mode512: db 0               ; 1 — включить режим 512x256
+border:  db 0               ; номер ячейки палитры для бордюра
+scroll:  db 0FFh            ; прокрутка
+palette: db 00h, 3Fh, 38h, 0C0h, 07h, 0C7h, 0F8h, 0FFh   ; ячейки 0..7
+         db 12h, 24h, 49h, 92h, 0B6h, 0DBh, 6Dh, 0FFh    ; ячейки 8..15
+keys:    ds 8               ; 8 групп клавиш
+mods:    db 0               ; СС, УС, РУС/ЛАТ
+pos:     dw 0F07Ch          ; слой E000, полоса 16, Y = 124
+tick:    db 0               ; счётчик кадров
+blank:   db 0, 0, 0, 0, 0, 0, 0, 0
+face:    db 3Ch, 42h, 99h, 0A5h   ; рожица, снизу вверх
+         db 81h, 0A5h, 42h, 3Ch</code></pre>
+<p><b>Что здесь важно:</b> рожица — это 8 байт в слое <code>E000</code>, записанных снизу вверх. Этот слой даёт ячейку 1, в ней лежит жёлтый. Клавиатура читается в прерывании, а основной цикл только смотрит на сохранённые байты: в <code>keys</code> единица означает «нажата».</p><p>Чтобы попробовать режим 512×256, поставьте <code>mode512: db 1</code>. Палитра здесь рассчитана на 256, поэтому левые и правые половинки получат разные цвета (см. раздел 5).</p>
+
+<h2 id="ref">Шпаргалка</h2>
+<h3>Порты</h3>
+<div class="scroll"><table><tr><th>Порт</th><th>Запись (<code>OUT</code>)</th><th>Чтение (<code>IN</code>)</th></tr>
+<tr><td><code>00h</code></td><td>режим ВВ55: <code>88h</code> обычный, <code>8Ah</code> опрос клавиатуры</td><td>—</td></tr>
+<tr><td><code>01h</code></td><td>бит 0 — магнитофон/динамик, бит 1 — реле двигателя, бит 3 — светодиод РУС</td><td>биты 7–5: РУС/ЛАТ, УС, СС; бит 4 — вход магнитофона</td></tr>
+<tr><td><code>02h</code></td><td>биты 3–0 — бордюр и номер палитры; бит 4 — режим 512</td><td>клавиши выбранной группы (при <code>8Ah</code>)</td></tr>
+<tr><td><code>03h</code></td><td>прокрутка (<code>FFh</code> — обычное положение) или выбор группы клавиш</td><td>—</td></tr>
+<tr><td><code>04h–07h</code></td><td colspan="2">второй ВВ55: разъём «ПУ» (принтер и др.)</td></tr>
+<tr><td><code>08h</code></td><td>команда таймеру: <code>36h/76h/B6h</code> — включить канал 0/1/2. Та же команда без записи делителя — пауза</td><td>—</td></tr>
+<tr><td><code>09h, 0Ah, 0Bh</code></td><td>делитель каналов <b>2, 1, 0</b>: младший байт, потом старший</td><td>счётчики</td></tr>
+<tr><td><code>0Ch</code></td><td>байт цвета в палитру (также <code>0Dh–0Fh</code>)</td><td>—</td></tr>
+<tr><td><code>10h</code></td><td>квазидиск (<code>00h</code> — выключить)</td><td>—</td></tr></table></div>
+<h3>Палитра из примера</h3><div class="scroll"><table id="pal"></table></div>
+<h3>Слова и обозначения</h3>
+<div class="scroll"><table><tr><td><b>СС / УС</b></td><td>Shift / Ctrl (УС также «управляющее слово» микросхемы)</td></tr><tr><td><b>ЗБ, ВК, ПС, АР2</b></td><td>Backspace, Enter, перевод строки, Esc</td></tr><tr><td><b>ВВ55, ВИ53</b></td><td>микросхема портов и микросхема таймера</td></tr><tr><td><b>Гашение (VBlank)</b></td><td>время, когда луч не виден и возвращается наверх</td></tr><tr><td><b>Бордюр</b></td><td>рамка вокруг картинки</td></tr><tr><td><b>h, q, b</b></td><td>шестнадцатеричное, восьмеричное, двоичное число</td></tr></table></div>
+</div>
+<script>
+const $=id=>document.getElementById(id),hex=(v,n=2)=>v.toString(16).toUpperCase().padStart(n,'0'),H=(v,n=2)=>(/^[A-F]/.test(hex(v,n))?'0':'')+hex(v,n)+'h';
+const PAL=[0,0x3F,0x38,0xC0,0x07,0xC7,0xF8,0xFF,0x12,0x24,0x49,0x92,0xB6,0xDB,0x6D,0xFF];
+const NAMES='чёрный,жёлтый,зелёный,синий,красный,пурпурный,бирюзовый,белый,тёмно-жёлтый,оливковый,тёмно-синий,сине-фиолетовый,светло-бежевый,голубоватый,болотный,белый'.split(',');
+const rgb=c=>`rgb(${Math.round((c&7)*255/7)},${Math.round((c>>3&7)*255/7)},${Math.round((c>>6)*255/3)})`;
+// sprite
+const cv=$('scr'),cx=cv.getContext('2d');
+const SPR=[0x3C,0x42,0xA5,0x81,0xA5,0x99,0x42,0x3C]; // сверху вниз
+const clamp=(v,m)=>Math.max(0,Math.min(m,v|0));
+function calc(){
+ const col=clamp(+$('x').value,31),y=clamp(+$('y').value,248),base=+$('ly').value;
+ cx.clearRect(0,0,256,256);cx.fillStyle=getComputedStyle(document.body).getPropertyValue('--block');cx.fillRect(col*8,0,8,256);
+ cx.fillStyle='#ff0';SPR.forEach((v,row)=>{for(let i=0;i<8;i++)if(v&(0x80>>i))cx.fillRect(col*8+i,255-(y+7-row),1,1)});
+ cx.strokeStyle='#e5a93c';cx.strokeRect(col*8-2.5,255-y-9.5,13,13);
+ cx.fillStyle='#9a9da6';cx.font='11px monospace';cx.fillText('(0,0)',3,252);
+ const rows=[...SPR].reverse();
+ $('calc').innerHTML='<table><tr><th>Адрес</th><th>Байт (биты 7…0)</th><th>Hex</th></tr>'+rows.map((v,i)=>({a:(base+col)*256+y+i,v})).reverse().map(o=>`<tr><td><code>${H(o.a,4)}</code></td><td><code>${o.v.toString(2).padStart(8,'0')}</code></td><td><code>${H(o.v)}</code></td></tr>`).join('')+`</table><p>Для программы, снизу вверх:<br><code>db ${rows.map(v=>H(v)).join(', ')}</code></p>`;
+}
+for(let i=7;i>=0;i--){const h=document.createElement('span');h.textContent=i;$('ed').append(h)}
+SPR.forEach((v,row)=>{for(let i=0;i<8;i++){const b=document.createElement('button'),m=0x80>>i;b.setAttribute('aria-label',`строка ${row+1}, бит ${7-i}`);b.setAttribute('aria-pressed',!!(v&m));
+ b.onclick=()=>{SPR[row]^=m;b.setAttribute('aria-pressed',!!(SPR[row]&m));calc()};$('ed').append(b)}});
+$('x').oninput=$('y').oninput=$('ly').onchange=calc;
+cv.onclick=e=>{const r=cv.getBoundingClientRect();$('x').value=clamp((e.clientX-r.left)/r.width*32,31);$('y').value=clamp(252-(e.clientY-r.top)/r.height*256,248);calc()};
+calc();
+// planes
+function toggle(box,name,w,get,set){const b=document.createElement('button');b.textContent=`${name} (+${w})`;b.setAttribute('aria-pressed','false');
+ b.onclick=()=>{set(get()^w);const on=!!(get()&w);b.setAttribute('aria-pressed',on);b.style.background=on?'#e2e2e4':'';b.style.color=on?'#000':''};$(box).append(b)}
+function strip(box,pal,used,on,click){$(box).innerHTML='';pal.forEach((c,i)=>{const b=document.createElement('button');b.style.background=rgb(c);b.innerHTML=`<span>${i}</span>`;b.title=H(c);
+ if(used.includes(i))b.className='used';if(on.includes(i))b.className='on';if(click)b.onclick=()=>click(i);else b.tabIndex=-1;$(box).append(b)})}
+let idx=1;const P4=[...PAL],W=[8,4,2,1];
+const pb=W.map(w=>{const b=document.createElement('button');b.textContent=`${hex(w==8?128:w==4?160:w==2?192:224)}00 (+${w})`;b.onclick=()=>{idx^=w;show(true)};$('planes').append(b);return b});
+function show(sync){pb.forEach((b,i)=>{const on=!!(idx&W[i]);b.setAttribute('aria-pressed',on);b.style.background=on?'#e2e2e4':'';b.style.color=on?'#000':''});
+ const c=P4[idx];strip('ps',P4,[],[idx],i=>{idx=i;show(true)});$('pc').style.background=rgb(c);
+ $('pt').innerHTML=`Биты <code>${idx.toString(2).padStart(4,'0')}</code> → ячейка <b>${idx}</b><br>Цвет в ней: <code>${H(c)}</code> = <code>${c.toString(8).padStart(3,'0')}q</code> = <code>${c.toString(2).padStart(8,'0')}b</code>`;
+ if(sync){$('r').value=c&7;$('g').value=c>>3&7;$('b').value=c>>6}}
+$('r').oninput=$('g').oninput=$('b').oninput=()=>{P4[idx]=+$('r').value|(+$('g').value<<3)|(+$('b').value<<6);show()};
+show(true);
+// 512
+const USED=[0,1,2,3,4,8,12],CYC=[0,0x07,0x38,0xC0,0x3F,0xC7,0xF8,0xFF];
+let P5,left=0,right=0;
+function show5(){const l=left,r=right;
+ strip('ps5',P5,USED,[l,r],i=>{if(USED.includes(i)){P5[i]=CYC[(CYC.indexOf(P5[i])+1)%CYC.length];show5()}});
+ const a=rgb(P5[l]),b=rgb(P5[r]);$('dl').style.background=a;$('dr').style.background=b;
+ $('fill').style.background=`repeating-linear-gradient(90deg,${a} 0 4px,${b} 4px 8px)`;
+ $('t5').innerHTML=`Левая берёт ячейку <b>${l}</b>, правая — ячейку <b>${r}</b>.`}
+[['C000',2],['E000',1]].forEach(([n,w])=>toggle('hl',n,w,()=>left,v=>{left=v;show5()}));
+[['8000',8],['A000',4]].forEach(([n,w])=>toggle('hr',n,w,()=>right,v=>{right=v;show5()}));
+const preset=same=>{P5=Array(16).fill(0);[0,0x07,0x38,0xC0].forEach((c,i)=>P5[i]=c);[0x3F,0xC7,0xF8].forEach((c,i)=>P5[[4,8,12][i]]=same?P5[i+1]:c);show5()};
+$('diff').onclick=()=>preset(false);$('same').onclick=()=>preset(true);preset(false);
+// keyboard
+const K=[['FEh','↓,→,↑,←,ЗБ,ВК,ПС,ТАБ'],['FDh','F5,F4,F3,F2,F1,АР2,СТР,↖'],['FBh',"7 ',6 &,5 %,4 $,3 #,2 \",1 !,0"],['F7h','/ ?,. >,- =,<i>,</i> &lt;,; +,: *,9 ),8 ('],['EFh','G Г,F Ф,E Е,D Д,C Ц,B Б,A А,@ Ю'],['DFh','O О,N Н,M М,L Л,K К,J Й,I И,H Х'],['BFh','W В,V Ж,U У,T Т,S С,R Р,Q Я,P П'],['7Fh','ПРОБЕЛ,^ Ч,] Щ,\\ Э,[ Ш,Z З,Y Ы,X Ь']];
+$('kb').innerHTML='<tr><th>Группа</th>'+[7,6,5,4,3,2,1,0].map(i=>`<th>бит ${i}</th>`).join('')+'</tr>';
+K.forEach(([g,s])=>{const tr=$('kb').insertRow();tr.insertCell().innerHTML=`<code>${g}</code>`;
+ let keys=s.split(',');if(g=='F7h')keys=['/ ?','. &gt;','- =',', &lt;','; +',': *','9 )','8 ('];
+ keys.forEach((k,i)=>{const b=document.createElement('button');b.innerHTML=k;const m=0x80>>i;
+  b.onclick=()=>{document.querySelectorAll('#kb button').forEach(q=>q.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed','true');
+   $('kt').innerHTML=`<b>${k}</b>: группа <code>${g}</code>, маска <code>${H(m)}</code><pre><code>    mvi  a, 8Ah\n    out  00h        ; режим опроса\n    mvi  a, ${g[0]>'9'?'0':''}${g}\n    out  03h        ; выбрать группу\n    in   02h\n    ani  ${H(m)}        ; Z=1 значит клавиша нажата\n    ; только в прерывании! потом вернуть 88h, бордюр и прокрутку</code></pre>`};
+  tr.insertCell().append(b)})});
+$('kb').addEventListener('click',()=>addCopy($('kt')));
+// sound
+function snd(){const c=+$('ch').value,f=+$('hz').value,d=Math.round(1500000/f);
+ if(!(d>1&&d<65536)){$('snd').textContent='; частота вне диапазона таймера';return}
+ $('snd').textContent=`; ${f} Гц, канал ${c}: делитель ${d} = ${H(d,4)}\n    mvi  a, ${['36h','76h','0B6h'][c]}\n    out  08h\n    mvi  a, ${H(d&255)}     ; младший байт\n    out  ${['0Bh','0Ah','09h'][c]}\n    mvi  a, ${H(d>>8)}     ; старший байт\n    out  ${['0Bh','0Ah','09h'][c]}\n\n; пауза: та же команда, делитель не писать\n    mvi  a, ${['36h','76h','0B6h'][c]}\n    out  08h`}
+$('ch').onchange=$('hz').oninput=snd;snd();
+$('notes').innerHTML='<tr><th>Октава</th>'+'до,до#,ре,ре#,ми,фа,фа#,соль,соль#,ля,ля#,си'.split(',').map(n=>`<th>${n}</th>`).join('')+'</tr>'+
+ ['Контр','Большая','Малая','1-я','2-я','3-я','4-я'].map((n,o)=>`<tr><td>${n}</td>`+Array.from({length:12},(_,s)=>`<td>${Math.round(1500000/(440*Math.pow(2,o-3+(s-9)/12)))}</td>`).join('')+'</tr>').join('');
+$('pal').innerHTML='<tr><th>№</th><th>Hex</th><th>Oct</th><th>Bin</th><th>Цвет</th></tr>'+PAL.map((c,i)=>`<tr><td>${i}</td><td>${H(c)}</td><td>${c.toString(8).padStart(3,'0')}q</td><td>${c.toString(2).padStart(8,'0')}b</td><td><span class="sw" style="background:${rgb(c)}"></span>${NAMES[i]}</td></tr>`).join('');
+// copy
+function addCopy(root){root.querySelectorAll('pre').forEach(pre=>{if(pre.parentNode.className=='code')return;
+ const d=document.createElement('div'),b=document.createElement('button');d.className='code';b.className='copy';b.textContent='скопировать код';
+ pre.before(d);d.append(pre,b);
+ b.onclick=async()=>{const t=pre.textContent;let ok=true;
+  try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();ok=document.execCommand('copy');a.remove()}
+  b.textContent=ok?'скопировано ✓':'не вышло, выделите вручную';setTimeout(()=>b.textContent='скопировать код',1500)}})}
+addCopy(document);
+</script></body></html>
